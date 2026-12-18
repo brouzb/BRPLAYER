@@ -7,7 +7,7 @@
 A fast, offline, Apple-inspired dark video & audio course player for **Windows 10 & Windows 11**, engineered for long educational courses (hundreds of lessons, multi-hour videos, mixed horizontal/vertical recordings, and full Persian/RTL support).
 
 <!-- SCREENSHOT_START -->
-![BRPLAYER Main Interface](assets/screenshot-main.jpg)
+![BRPLAYER Main Interface](assets/screenshot-main-v2.jpg)
 <!-- SCREENSHOT_END -->
 
 ## Download (Windows 10 / 11 x64)
@@ -51,5 +51,6 @@ dotnet publish src\BRPLAYER\BRPLAYER.csproj -c Release -r win-x64 --self-contain
 
 ## License
 Distributed under the [MIT License](LICENSE).
+
 
 
