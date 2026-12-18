@@ -52,3 +52,4 @@ dotnet publish src\BRPLAYER\BRPLAYER.csproj -c Release -r win-x64 --self-contain
 ## License
 Distributed under the [MIT License](LICENSE).
 
+
