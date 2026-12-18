@@ -30,3 +30,11 @@ src/**/Native/*.exe
 .idea/
 Thumbs.db
 Desktop.ini
+
+# Added safety exclusions (offline speech models, binaries & unrelated folders)
+Native/Models/
+*.tzf
+src/BRPLAYER/Native/*.dll
+src/BRPLAYER/Native/*.exe
+telgram voice to text/
+

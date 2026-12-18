@@ -1,0 +1,100 @@
+<Window x:Class="BRPLAYER.Controls.LanguageModelsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Offline Speech Languages"
+        Width="540"
+        Height="580"
+        MinWidth="460"
+        MinHeight="460"
+        WindowStartupLocation="CenterOwner"
+        Background="#141418"
+        Foreground="#F5F5F7"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="LocalBoolToVis" />
+  </Window.Resources>
+
+  <Grid Margin="16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- Header -->
+    <StackPanel Grid.Row="0" Margin="0,0,0,12">
+      <TextBlock Text="Offline Speech Languages (On-Demand)" FontSize="16" FontWeight="SemiBold" Foreground="#F5F5F7" />
+      <TextBlock Text="Download only the languages you need (~30 MB each). Saved inside your Memory folder so BRPLAYER stays lightweight and works 100% offline."
+                 FontSize="11.5" Foreground="#A1A1AA" TextWrapping="Wrap" Margin="0,4,0,0" />
+      <TextBlock x:Name="StatusBanner" Text="" FontSize="11" Foreground="#64D2FF" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" />
+    </StackPanel>
+
+    <!-- Packs List -->
+    <Border Grid.Row="1" Background="#19191F" BorderBrush="#2A2A32" BorderThickness="1" CornerRadius="10" Padding="8">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl x:Name="PacksList">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Background="#202027" BorderBrush="#2E2E38" BorderThickness="1" CornerRadius="8" Padding="11,9" Margin="0,0,0,7">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+
+                  <StackPanel Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="#F5F5F7" VerticalAlignment="Center" />
+                      <Border Background="#153222" BorderBrush="#2EA85C" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="8,0,0,0"
+                              Visibility="{Binding IsInstalled, Converter={StaticResource LocalBoolToVis}}">
+                        <TextBlock Text="Installed" FontSize="9.5" FontWeight="SemiBold" Foreground="#30D158" />
+                      </Border>
+                    </StackPanel>
+                    <TextBlock Text="{Binding SubtitleLine}" FontSize="11" Foreground="#9A9AA4" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+
+                  <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="{Binding ActionButtonText}" Tag="{Binding}" Click="PackAction_Click"
+                            Height="28" MinWidth="86" Padding="11,0" Cursor="Hand" FontSize="11.5" FontWeight="SemiBold"
+                            Background="{Binding ActionBackground}" Foreground="{Binding ActionForeground}"
+                            BorderBrush="{Binding ActionBorder}" BorderThickness="1" />
+                  </StackPanel>
+
+                  <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0"
+                              Visibility="{Binding IsDownloading, Converter={StaticResource LocalBoolToVis}}">
+                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" Height="4"
+                                 Background="#2C2C34" Foreground="#0A84FF" BorderThickness="0" />
+                    <TextBlock Text="{Binding ProgressStage}" FontSize="10.5" Foreground="#64D2FF" Margin="0,4,0,0" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+
+    <!-- Footer -->
+    <Grid Grid.Row="2" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+
+      <Button Grid.Column="0" Content="Import Local Model (.tzf / .gz)..." Click="ImportLocal_Click"
+              Height="30" Padding="12,0" Cursor="Hand" FontSize="11.5"
+              Background="#24242C" Foreground="#E5E5EA" BorderBrush="#383844" BorderThickness="1" />
+
+      <Button Grid.Column="2" Content="Done" Click="Close_Click" IsCancel="True"
+              Height="30" MinWidth="78" Padding="14,0" Cursor="Hand" FontSize="12" FontWeight="SemiBold"
+              Background="#0A84FF" Foreground="#FFFFFF" BorderThickness="0" />
+    </Grid>
+  </Grid>
+</Window>

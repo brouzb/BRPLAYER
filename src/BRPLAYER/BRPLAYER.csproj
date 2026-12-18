@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -17,9 +17,14 @@
     <Content Include="..\..\Assets\Fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Assets\Fonts')" />
     <Content Include="..\..\Native\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native')" />
     <Content Include="..\..\Native\ffprobe.exe" Link="Native\ffprobe.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\ffprobe.exe')" />
+    <Content Include="..\..\Native\ffmpeg.exe" Link="Native\ffmpeg.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\ffmpeg.exe')" />
+    <Content Include="..\..\Native\tinyasr-worker.exe" Link="Native\tinyasr-worker.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\tinyasr-worker.exe')" />
+    <Content Include="..\..\Native\Models\*.tzf" Link="Native\Models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\Models')" />
+    <Content Include="..\..\Native\Models\*.onnx" Link="Native\Models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\Models')" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
   </ItemGroup>
 </Project>
+

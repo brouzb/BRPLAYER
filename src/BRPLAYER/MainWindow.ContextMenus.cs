@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using BRPLAYER.Helpers;
 using BRPLAYER.Models;
+using BRPLAYER.Services;
 using BRPLAYER.ViewModels;
 
 namespace BRPLAYER;
@@ -46,6 +47,16 @@ public partial class MainWindow
 
         menu.Items.Add(new Separator());
 
+        var transcribeCourseItem = new MenuItem { Header = "Transcribe Whole Course (Offline)" };
+        transcribeCourseItem.Click += (_, _) => StartTranscribeCourse(plVm);
+        menu.Items.Add(transcribeCourseItem);
+
+        var copyCourseTxtItem = new MenuItem { Header = "Copy Course Transcript (For AI)" };
+        copyCourseTxtItem.Click += (_, _) => CopyPlaylistTranscript(plVm, includeTimestamps: false);
+        menu.Items.Add(copyCourseTxtItem);
+
+        menu.Items.Add(new Separator());
+
         var deleteItem = new MenuItem { Header = "Delete Course..." };
         deleteItem.Click += async (_, _) => await DeletePlaylistAsync(plVm);
         menu.Items.Add(deleteItem);
@@ -84,6 +95,36 @@ public partial class MainWindow
                 OpenFolderInExplorer(folderPath);
         };
         menu.Items.Add(openDirItem);
+
+        menu.Items.Add(new Separator());
+
+        var transcribeLessonItem = new MenuItem
+        {
+            Header = $"Transcribe This Lesson ({_vm.TranscriptLanguage.ToUpperInvariant()})",
+            IsEnabled = itemVm.Model.ExistsOnDisk
+        };
+        transcribeLessonItem.Click += (_, _) =>
+        {
+            if (_transcriptService is null) return;
+            _vm.IsTranscriptTabSelected = true;
+            _ = _transcriptService.StartBatchAsync(new[] { itemVm.Model }, _vm.TranscriptLanguage, forceRegenerate: true);
+        };
+        menu.Items.Add(transcribeLessonItem);
+
+        var copyLessonTxtItem = new MenuItem { Header = "Copy Lesson Transcript (For AI)" };
+        copyLessonTxtItem.Click += (_, _) =>
+        {
+            var data = _transcriptStore.TryLoadPreferredOrFallback(itemVm.FilePath, _vm.TranscriptLanguage, out _);
+            if (data is null || data.Cues.Count == 0)
+            {
+                _vm.StatusMessage = "Lesson not transcribed yet — click Transcribe This Lesson";
+                return;
+            }
+            string txt = TranscriptStore.FormatVideoForAi(itemVm.Title, data.Cues, includeTimestamps: false);
+            System.Windows.Clipboard.SetText(txt);
+            _vm.StatusMessage = $"Copied lesson transcript ({txt.Length:N0} chars)";
+        };
+        menu.Items.Add(copyLessonTxtItem);
 
         menu.Items.Add(new Separator());
 
@@ -165,6 +206,12 @@ public partial class MainWindow
             }
 
             menu.Items.Add(new Separator());
+            if (!isSkip)
+            {
+                var exportItem = new MenuItem { Header = "Export Highlights (MP4 / MP3)..." };
+                exportItem.Click += (_, _) => OpenExportHighlightsDialog();
+                menu.Items.Add(exportItem);
+            }
             if (!isSkip)
             {
                 var exportItem = new MenuItem { Header = "Export Highlights (MP4 / MP3)..." };
@@ -270,6 +317,10 @@ public partial class MainWindow
         }
     }
 }
+
+
+
+
 
 
 

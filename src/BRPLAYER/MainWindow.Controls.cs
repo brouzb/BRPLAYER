@@ -670,6 +670,7 @@ public partial class MainWindow
         };
         menu.Items.Add(loadSub);
 
+        AppendTranscriptMenuItems(menu);
         menu.PlacementTarget = SubtitlesButton;
         menu.IsOpen = true;
     }
@@ -730,3 +731,4 @@ public partial class MainWindow
         dlg.ShowDialog();
     }
 }
+

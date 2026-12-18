@@ -267,11 +267,17 @@ public partial class MainWindow
         if (_vm.CurrentItem is not null) JumpAndPlayNote(_vm.CurrentItem, note);
     }
 
-    private void ShowEpisodesTab_Click(object sender, RoutedEventArgs e) =>
+    private void ShowEpisodesTab_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.IsTranscriptTabSelected = false;
         _vm.IsNotesTabSelected = false;
+    }
 
-    private void ShowNotesTab_Click(object sender, RoutedEventArgs e) =>
+    private void ShowNotesTab_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.IsTranscriptTabSelected = false;
         _vm.IsNotesTabSelected = true;
+    }
 
     private void NoteCard_Click(object sender, MouseButtonEventArgs e)
     {
@@ -319,4 +325,5 @@ public partial class MainWindow
         dlg.ShowDialog();
     }
 }
+
 

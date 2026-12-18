@@ -43,6 +43,8 @@ public sealed class MpvEngine : IDisposable
     public event Action? MediaLoaded;
     public event Action<bool>? MediaEnded; // true = natural EOF, false = stopped/error
     public event Action<IReadOnlyList<MediaTrackInfo>>? TracksUpdated;
+    public event Action<string>? MediaFileLoaded;
+    private string? _liveSubtitlePath;
     public event Action<IReadOnlyList<ChapterInfo>>? ChaptersUpdated;
     public event Action<string>? ErrorOccurred;
 
@@ -136,6 +138,7 @@ public sealed class MpvEngine : IDisposable
             _isPaused = !autoPlay;
             _isIdle = false;
 
+            _liveSubtitlePath = null;
             int res = MpvNative.Command(_handle, "loadfile", filePath, "replace");
             if (res < 0)
                 ErrorOccurred?.Invoke($"Could not load file: {MpvNative.GetErrorText(res)}");
@@ -290,7 +293,7 @@ public sealed class MpvEngine : IDisposable
         }
     }
 
-    public void AddExternalSubtitle(string subtitleFilePath)
+        public void AddExternalSubtitle(string subtitleFilePath)
     {
         if (string.IsNullOrWhiteSpace(subtitleFilePath) || !File.Exists(subtitleFilePath))
             return;
@@ -301,6 +304,48 @@ public sealed class MpvEngine : IDisposable
             MpvNative.Command(_handle, "sub-add", subtitleFilePath, "select");
         }
         RefreshTracks();
+    }
+
+    public void MarkActiveLiveSubtitlePath(string subtitleFilePath)
+    {
+        lock (_sync)
+        {
+            _liveSubtitlePath = subtitleFilePath;
+        }
+    }
+
+    public void AttachOrReloadLiveSubtitle(string subtitleFilePath, bool ensureVisible = true)
+    {
+        if (string.IsNullOrWhiteSpace(subtitleFilePath) || !File.Exists(subtitleFilePath))
+            return;
+
+        bool addedNew = false;
+        lock (_sync)
+        {
+            if (_handle == IntPtr.Zero || _disposed) return;
+            bool sameTrack = !string.IsNullOrEmpty(_liveSubtitlePath) &&
+                             string.Equals(_liveSubtitlePath, subtitleFilePath, StringComparison.OrdinalIgnoreCase);
+
+            if (sameTrack)
+            {
+                if (MpvNative.Command(_handle, "sub-reload") < 0)
+                {
+                    MpvNative.Command(_handle, "sub-add", subtitleFilePath, "select");
+                    addedNew = true;
+                }
+            }
+            else
+            {
+                MpvNative.Command(_handle, "sub-add", subtitleFilePath, "select");
+                _liveSubtitlePath = subtitleFilePath;
+                addedNew = true;
+            }
+
+            if (ensureVisible && addedNew)
+                MpvNative.SetFlag(_handle, "sub-visibility", true);
+        }
+
+        if (addedNew) RefreshTracks();
     }
 
     public double GetCurrentPosition()
@@ -327,6 +372,7 @@ public sealed class MpvEngine : IDisposable
         {
             if (_handle == IntPtr.Zero || _disposed) return;
             _currentFilePath = null;
+            _liveSubtitlePath = null;
             _pendingStartSeconds = 0;
             MpvNative.Command(_handle, "stop");
         }
@@ -474,6 +520,7 @@ public sealed class MpvEngine : IDisposable
 
             if (!string.IsNullOrEmpty(file))
                 SubtitleConfigService.AttachMatchingExternalSubtitles(_handle, file);
+        if (!string.IsNullOrEmpty(file)) MediaFileLoaded?.Invoke(file);
 
             if (MpvNative.TryGetDouble(_handle, "duration", out double d) && d > 0.01)
                 loadedDur = d;
@@ -593,4 +640,6 @@ public sealed class MpvEngine : IDisposable
         return results;
     }
 }
+
+
 

@@ -125,6 +125,7 @@ public partial class MainWindow : Window
 
             _isSyncingSpeedUi = true;
             _vm.LoadFromState(loadedState, _memoryStore.MemoryDirectory);
+            InitializeTranscriptController();
             _isSyncingSpeedUi = false;
             _stateLoaded = true;
 
@@ -192,6 +193,7 @@ public partial class MainWindow : Window
 
         FlushMemoryOnShutdown();
 
+        DisposeTranscriptController();
         try { _engine.Dispose(); } catch (Exception ex) { CrashLogger.LogError("EngineDispose", ex); }
         try { _memoryStore.Dispose(); } catch (Exception ex) { CrashLogger.LogError("MemoryStoreDispose", ex); }
         try { _probeCts.Dispose(); } catch { }
@@ -252,6 +254,7 @@ public partial class MainWindow : Window
             _vm.UpdateCourseReelPlayhead(_vm.CurrentItem.Id, pos);
             UpdateMouseMarkLivePreview(pos);
             EvaluateSegmentPlaybackAt(pos);
+            UpdateActiveTranscriptCueAt(pos);
         });
 
         _engine.DurationChanged += dur => Dispatcher.BeginInvoke(() =>
@@ -265,9 +268,11 @@ public partial class MainWindow : Window
             if (_isClosingHandled) return;
             _vm.IsPlaying = !paused;
             if (paused) PersistActiveProgress(forceSnapshot: true);
+            else FlushDeferredLiveSubtitleReload();
         });
 
         _engine.TracksUpdated += tracks => Dispatcher.BeginInvoke(() => _currentTracks = tracks);
+        _engine.MediaFileLoaded += filePath => Dispatcher.BeginInvoke(() => OnEngineMediaFileLoadedForTranscript(filePath));
         _engine.ChaptersUpdated += chapters => Dispatcher.BeginInvoke(() =>
         {
             if (!_isClosingHandled) _vm.SetVideoChapters(chapters);
@@ -303,6 +308,7 @@ public partial class MainWindow : Window
         _isSyncingSpeedUi = true;
         _vm.SelectedPlaylist = playlist;
         _vm.CurrentItem = item;
+        OnActiveMediaChangedForTranscript(playlist, item);
         _vm.SyncSpeedFromSelectedPlaylist();
         _vm.NotifyMediaPillStates();
         _isSyncingSpeedUi = false;
@@ -399,6 +405,8 @@ public partial class MainWindow : Window
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }
+
+
 
 
 

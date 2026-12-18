@@ -30,10 +30,10 @@ public static class Phase25Verifier
         string mp3Args = HighlightExportService.BuildClipNormalizeArgs(audClip, ExportFormat.AudioMp3, "out.mp3");
         string audInVidArgs = HighlightExportService.BuildClipNormalizeArgs(audClip, ExportFormat.VideoMp4_720p, "out2.mp4");
 
-        bool argsOk = mp4Args.Contains("trunc(iw*min(") &&
+        bool argsOk = mp4Args.Contains("force_original_aspect_ratio=decrease") &&
                       mp4Args.Contains("pad=1280:720") &&
                       mp3Args.Contains("libmp3lame") &&
-                      audInVidArgs.Contains("color=c=black:s=1280x720");
+                      audInVidArgs.Contains("color=c=#141416:s=1280x720");
 
         // 4. Verify ExportHighlightsDialog instantiates cleanly
         var dlg = new ExportHighlightsDialog(null, null);
@@ -42,5 +42,3 @@ public static class Phase25Verifier
         return $"FfmpegFound:{ffmpegFound} | HugeExportBlocked:{capBlocksHugeOk} | LongWarning:{warnOk} | NormalizeArgs:{argsOk} | ExportDialog:{dlgOk}";
     }
 }
-
-

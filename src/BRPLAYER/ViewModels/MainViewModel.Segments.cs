@@ -187,7 +187,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    public bool IsEpisodesTabSelected => !IsNotesTabSelected;
+    public bool IsEpisodesTabSelected => !IsNotesTabSelected && !IsTranscriptTabSelected;
 
     public string UndoSegmentBannerText
     {
@@ -274,6 +274,7 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(ShowEmptyNotesHint));
     }
 }
+
 
 
 

@@ -9,6 +9,9 @@ public sealed class PlaylistViewModel : ObservableObject
 {
     private bool _isSelected;
     private bool _isDropTarget;
+    private int _transcribedCount;
+    private bool _isCourseTranscribing;
+    private double _courseTranscriptPercent;
 
     public CoursePlaylist Model { get; }
     public ObservableCollection<MediaItemViewModel> Items { get; } = new();
@@ -35,6 +38,66 @@ public sealed class PlaylistViewModel : ObservableObject
     {
         get => _isDropTarget;
         set => SetField(ref _isDropTarget, value);
+    }
+
+    public int TranscribedCount
+    {
+        get => _transcribedCount;
+        private set
+        {
+            if (SetField(ref _transcribedCount, value))
+            {
+                OnPropertyChanged(nameof(HasAnyTranscript));
+                OnPropertyChanged(nameof(IsAllTranscribed));
+                OnPropertyChanged(nameof(CourseCopyTextToolTip));
+            }
+        }
+    }
+
+    public bool HasAnyTranscript => _transcribedCount > 0;
+    public bool IsAllTranscribed => Items.Count > 0 && _transcribedCount >= Items.Count;
+
+    public bool IsCourseTranscribing
+    {
+        get => _isCourseTranscribing;
+        private set
+        {
+            if (SetField(ref _isCourseTranscribing, value))
+            {
+                OnPropertyChanged(nameof(CourseTranscriptProgressText));
+                OnPropertyChanged(nameof(CourseCopyTextToolTip));
+            }
+        }
+    }
+
+    public double CourseTranscriptPercent
+    {
+        get => _courseTranscriptPercent;
+        private set
+        {
+            double clamped = Math.Clamp(value, 0.0, 100.0);
+            if (SetField(ref _courseTranscriptPercent, clamped))
+                OnPropertyChanged(nameof(CourseTranscriptProgressText));
+        }
+    }
+
+    public string CourseTranscriptProgressText =>
+        _isCourseTranscribing ? $"{Math.Round(_courseTranscriptPercent):0}%" : string.Empty;
+
+    public string CourseCopyTextToolTip =>
+        _isCourseTranscribing
+            ? $"Transcribing course ({Math.Round(_courseTranscriptPercent):0}%) · Click to stop"
+            : IsAllTranscribed
+                ? $"Copy full course text for AI ({_transcribedCount}/{Items.Count} lessons, no timestamps)"
+                : _transcribedCount > 0
+                    ? $"Course text ({_transcribedCount}/{Items.Count} ready) · Click to transcribe rest or copy ready"
+                    : "Transcribe whole course & copy clean text for AI (choose FA / EN)";
+
+    public void SetCourseTranscriptState(int transcribedCount, bool isTranscribing, double percent = 0.0)
+    {
+        TranscribedCount = transcribedCount;
+        IsCourseTranscribing = isTranscribing;
+        CourseTranscriptPercent = isTranscribing ? percent : (IsAllTranscribed ? 100.0 : 0.0);
     }
 
     public double CoursePercent => Model.CalculateProgress().CourseWatchedPercent;
@@ -84,5 +147,7 @@ public sealed class PlaylistViewModel : ObservableObject
         OnPropertyChanged(nameof(PercentBadge));
         OnPropertyChanged(nameof(SummaryLine));
         OnPropertyChanged(nameof(ResumeLabel));
+        OnPropertyChanged(nameof(IsAllTranscribed));
+        OnPropertyChanged(nameof(CourseCopyTextToolTip));
     }
 }
