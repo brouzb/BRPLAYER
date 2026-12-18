@@ -208,7 +208,7 @@ public sealed partial class MainViewModel : ObservableObject
         get
         {
             if (_currentChapters.Count == 0)
-                return "Current Media";
+                return string.Empty;
 
             var active = GetActiveChapter(_progress.VideoWatchedSeconds);
             return active is not null
@@ -527,6 +527,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 }
+
 
 
 

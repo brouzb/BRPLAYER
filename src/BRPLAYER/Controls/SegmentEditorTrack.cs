@@ -406,7 +406,7 @@ public sealed class SegmentEditorTrack : FrameworkElement
         if (hit.Segment is null)
         {
             Cursor = Cursors.Arrow;
-            ToolTip = "Highlights (Gold), Skips (Red) & Notes (Cyan) · Click +HL, +Skip or +Note below";
+            ToolTip = "Highlights (Gold), Skips (Red) & Notes (Cyan) · Drag edges to trim, hold × to delete";
             return;
         }
 
@@ -563,7 +563,7 @@ public sealed class SegmentEditorTrack : FrameworkElement
         if (!hasAny)
         {
             var ft = new FormattedText(
-                "Highlights (Gold) · Skips (Red) · Notes (Cyan)  —  Click +HL, +Skip or +Note below",
+                "No highlights or skips yet",
                 CultureInfo.CurrentUICulture,
                 FlowDirection.LeftToRight,
                 HintTypeface,
@@ -797,3 +797,4 @@ public sealed class SegmentEditorTrack : FrameworkElement
         dc.DrawGeometry(null, HoldArcPen, geom);
     }
 }
+
