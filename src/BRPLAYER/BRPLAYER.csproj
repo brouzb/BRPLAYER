@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>BRPLAYER</AssemblyName>
+    <RootNamespace>BRPLAYER</RootNamespace>
+    <ApplicationIcon>..\..\Assets\Icons\brplayer-icon.ico</ApplicationIcon>
+  <Version>1.0.0</Version><Product>BRPLAYER</Product><ApplicationManifest>app.manifest</ApplicationManifest></PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\Assets\Fonts\*.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" Condition="Exists('..\..\Assets\Fonts')" />
+    <Content Include="..\..\Assets\Fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Assets\Fonts')" />
+    <Content Include="..\..\Native\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native')" />
+    <Content Include="..\..\Native\ffprobe.exe" Link="Native\ffprobe.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\ffprobe.exe')" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+  </ItemGroup>
+</Project>

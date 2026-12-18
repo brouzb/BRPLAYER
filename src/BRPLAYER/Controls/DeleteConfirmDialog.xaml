@@ -1,0 +1,35 @@
+<Window x:Class="BRPLAYER.Controls.DeleteConfirmDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Delete Item" Width="440" SizeToContent="Height"
+        WindowStyle="None" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1">
+    <Border Padding="22" Background="{StaticResource BgPanelBrush}">
+        <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                <Border Width="34" Height="34" CornerRadius="9" Background="#3D1F21" Margin="0,0,12,0">
+                    <Path Data="{StaticResource IconTrash}" Fill="{StaticResource AccentRedBrush}"
+                          Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="TitleText" FontSize="15" FontWeight="SemiBold" Text="Delete Media" />
+                    <TextBlock x:Name="SubtitleText" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                               TextTrimming="CharacterEllipsis" MaxWidth="340" />
+                </StackPanel>
+            </StackPanel>
+
+            <TextBlock x:Name="BodyText" TextWrapping="Wrap" FontSize="12.5"
+                       Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,18"
+                       Text="Choose whether to remove this entry only from BRPLAYER or also move the file safely to the Windows Recycle Bin." />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Style="{StaticResource SecondaryButtonStyle}"
+                        Margin="0,0,8,0" Click="Cancel_Click" IsCancel="True" />
+                <Button x:Name="RemoveOnlyBtn" Content="Remove from List" Style="{StaticResource SecondaryButtonStyle}"
+                        Margin="0,0,8,0" Click="RemoveOnly_Click" />
+                <Button x:Name="RecycleBtn" Content="Move to Recycle Bin" Style="{StaticResource DangerButtonStyle}"
+                        Click="Recycle_Click" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

@@ -1,0 +1,32 @@
+# Build & Publish Outputs
+bin/
+obj/
+App/
+publish/
+Release-Upload/
+*.user
+*.suo
+*.cache
+*.zip
+
+# Personal User Data, Databases & Logs
+Memory/
+*.db
+*.db-wal
+*.db-shm
+BRPLAYER_Annotations.json
+crash.log
+*.log
+
+# Heavy Native Binaries (distributed inside GitHub Releases ZIP, not Git history)
+Native/*.dll
+Native/*.exe
+src/**/Native/*.dll
+src/**/Native/*.exe
+
+# IDE & OS
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
