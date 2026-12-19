@@ -239,6 +239,14 @@ public partial class MainWindow
             int nextIdx = Math.Clamp(oldIndex, 0, playlist.Items.Count - 1);
             PlayMediaItem(playlist, playlist.Items[nextIdx], autoPlay: true);
         }
+        else if (wasPlayingThis && playlist.Items.Count == 0)
+        {
+            await StopPlaybackAndResetToIdleAsync(deselectPlaylist: false, statusMessage: _vm.StatusMessage, saveState: false);
+        }
+        else
+        {
+            _vm.NotifySidebarHeaderAndTabBadges();
+        }
     }
 
     private async void DeletePlaylist_Click(object sender, RoutedEventArgs e)
@@ -263,12 +271,11 @@ public partial class MainWindow
         if (dlg.ShowDialog() != true || dlg.Choice == DeleteChoice.Cancel) return;
 
         bool isActive = _vm.SelectedPlaylist?.Id == plVm.Id;
-        if (isActive && _vm.HasActiveMedia)
+        if (isActive)
         {
+            if (_vm.IsTranscribing)
+                TranscribeVideoButton_Click(this, new RoutedEventArgs());
             await _engine.StopAndReleaseFileAsync();
-            _vm.CurrentItem = null;
-            _vm.IsPlaying = false;
-            UpdateStageVisualMode();
         }
 
         if (dlg.Choice == DeleteChoice.MoveToRecycleBin && !string.IsNullOrWhiteSpace(plVm.SourceFolderPath))
@@ -286,10 +293,18 @@ public partial class MainWindow
         _vm.State.Playlists.Remove(plVm.Model);
         _vm.Playlists.Remove(plVm);
         _folderSync.WatchAll(_vm.State.Playlists);
-        if (isActive) _vm.SelectedPlaylist = _vm.Playlists.FirstOrDefault();
+
+        if (isActive || _vm.Playlists.Count == 0)
+        {
+            await StopPlaybackAndResetToIdleAsync(deselectPlaylist: true, statusMessage: $"Deleted playlist: {plVm.Name}", saveState: false);
+        }
+        else
+        {
+            _vm.NotifySidebarHeaderAndTabBadges();
+            _vm.StatusMessage = $"Deleted playlist: {plVm.Name}";
+        }
 
         _memoryStore.SaveFullState(_vm.State, forceSnapshot: true, allowEmptyOverwrite: true);
-        _vm.StatusMessage = $"Deleted playlist: {plVm.Name}";
     }
 
     // --------------------------------------------------------------------------
@@ -394,4 +409,5 @@ public partial class MainWindow
         }
     }
 }
+
 

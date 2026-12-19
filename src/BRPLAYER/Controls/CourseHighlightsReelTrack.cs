@@ -24,40 +24,44 @@ public readonly record struct ReelHitResult(ReelHitKind Kind, CourseHighlightRee
 }
 
 /// <summary>
-/// Unified Whole-Course Highlights Seekbar designed with unmistakable video-seekbar affordances:
-/// - Always-visible round draggable Playhead Thumb + bright played gold vs. soft unplayed gold fill
-/// - Live Hover Ghost Scrubber line + floating time/lesson preview above cursor
-/// - Smooth Click AND Drag scrubbing across all highlighted clips in the course
-/// - Zero accidental deletions: Delete (×) sits tucked in the top-right corner and requires an intentional
-///   0.85s Press-and-Hold with a radial red progress ring (plus Right-Click context menu + Undo banner).
+/// Unified Whole-Course Highlights Seekbar with unmistakable NLE-grade trimming affordances:
+/// - Visible physical gap between adjacent clips so Left/Right trim edges never collide
+/// - Exclusive target clip highlight + neighbor dimming during edge hover or drag
+/// - Inward bracket trim handles ([ / ]) in bright Sky Cyan on the active edge + live floating trim callout
+/// - Always-visible round draggable Playhead Thumb + smooth click-and-drag scrubbing
+/// - Safe 0.85s Press-and-Hold Delete (×) with radial progress ring + Undo support
 /// </summary>
 public sealed class CourseHighlightsReelTrack : FrameworkElement
 {
     private const double PadX = 9.0;
-    private const double MinClipVisualWidth = 16.0;
+    private const double MinClipVisualWidth = 18.0;
     private const double DeleteRadius = 6.2;
     private const double HoldDeleteDurationMs = 850.0;
 
-    private static readonly Brush TrackChannelBg = CreateFrozenBrush(Color.FromRgb(22, 20, 15));
+    private static readonly Brush TrackChannelBg = CreateFrozenBrush(Color.FromRgb(20, 18, 14));
     private static readonly Pen TrackChannelPen = CreateFrozenPen(Color.FromRgb(74, 62, 24), 1.0);
 
     // Played (vivid gold) vs. Unplayed (soft translucent gold) -> instant seekbar affordance
     private static readonly Brush PlayedEvenFill = CreateFrozenBrush(Color.FromArgb(245, 255, 214, 10));
-    private static readonly Brush PlayedOddFill = CreateFrozenBrush(Color.FromArgb(230, 232, 186, 18));
-    private static readonly Brush UnplayedEvenFill = CreateFrozenBrush(Color.FromArgb(128, 255, 214, 10));
-    private static readonly Brush UnplayedOddFill = CreateFrozenBrush(Color.FromArgb(95, 224, 174, 12));
-    private static readonly Brush HoverTintFill = CreateFrozenBrush(Color.FromArgb(42, 255, 255, 255));
+    private static readonly Brush PlayedOddFill = CreateFrozenBrush(Color.FromArgb(228, 232, 186, 18));
+    private static readonly Brush UnplayedEvenFill = CreateFrozenBrush(Color.FromArgb(132, 255, 214, 10));
+    private static readonly Brush UnplayedOddFill = CreateFrozenBrush(Color.FromArgb(98, 224, 174, 12));
+    private static readonly Brush HoverTintFill = CreateFrozenBrush(Color.FromArgb(38, 255, 255, 255));
+    private static readonly Brush DimNeighborOverlay = CreateFrozenBrush(Color.FromArgb(150, 10, 10, 14));
 
-    private static readonly Brush HandleFill = CreateFrozenBrush(Color.FromArgb(245, 250, 250, 252));
+    private static readonly Brush PassiveHandleFill = CreateFrozenBrush(Color.FromArgb(190, 235, 235, 240));
+    private static readonly Brush ActiveEdgeHandleFill = CreateFrozenBrush(Color.FromRgb(56, 189, 248));
+    private static readonly Brush ActiveEdgeChevronFill = CreateFrozenBrush(Color.FromRgb(12, 18, 24));
     private static readonly Brush DeleteBg = CreateFrozenBrush(Color.FromArgb(220, 48, 26, 26));
     private static readonly Brush DeleteHoverBg = CreateFrozenBrush(Color.FromArgb(245, 195, 42, 34));
     private static readonly Brush ThumbFill = CreateFrozenBrush(Color.FromRgb(255, 255, 255));
     private static readonly Brush ThumbIdleFill = CreateFrozenBrush(Color.FromArgb(220, 245, 236, 196));
     private static readonly Brush NoteDotFill = CreateFrozenBrush(Color.FromArgb(255, 100, 210, 255));
 
-    private static readonly Pen ClipDividerPen = CreateFrozenPen(Color.FromArgb(235, 14, 13, 10), 1.6);
-    private static readonly Pen DarkOutlinePen = CreateFrozenPen(Color.FromArgb(235, 14, 14, 16), 1.15);
-    private static readonly Pen HoverClipPen = CreateFrozenPen(Color.FromArgb(215, 255, 236, 140), 1.1);
+    private static readonly Pen DarkOutlinePen = CreateFrozenPen(Color.FromArgb(235, 12, 12, 15), 1.1);
+    private static readonly Pen HoverClipPen = CreateFrozenPen(Color.FromArgb(225, 255, 236, 140), 1.25);
+    private static readonly Pen TrimFocusClipPen = CreateFrozenPen(Color.FromRgb(125, 211, 252), 1.75);
+    private static readonly Pen ActiveEdgeBracketPen = CreateFrozenPen(Color.FromRgb(125, 211, 252), 2.0);
     private static readonly Pen HoverGhostPen = CreateFrozenPen(Color.FromArgb(190, 255, 255, 255), 1.4);
     private static readonly Pen ThumbActiveRingPen = CreateFrozenPen(Color.FromRgb(255, 214, 10), 2.1);
     private static readonly Pen ThumbIdleRingPen = CreateFrozenPen(Color.FromArgb(190, 184, 150, 36), 1.5);
@@ -80,6 +84,7 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
 
     // Live edge-resize state
     private CourseHighlightReelItem? _resizingClip;
+    private int _resizingIndex = -1;
     private ReelHitKind _resizingEdge = ReelHitKind.None;
     private double _dragStartMouseX;
     private double _dragScaleSecPerPx;
@@ -203,12 +208,19 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
 
         if (liveTotalSeconds <= 0.01) return layouts;
 
-        double minW = Math.Min(MinClipVisualWidth, usable / Math.Max(1, items.Count));
+        // Visible physical gap between clips so Left & Right trim handles never collide!
+        double gap = items.Count <= 1
+            ? 0.0
+            : Math.Min(5.0, Math.Max(2.0, (usable * 0.14) / (items.Count - 1)));
+        double totalGap = gap * Math.Max(0, items.Count - 1);
+        double clipsUsable = Math.Max(12.0, usable - totalGap);
+
+        double minW = Math.Min(MinClipVisualWidth, clipsUsable / Math.Max(1, items.Count));
         var rawWidths = new double[items.Count];
         double rawSum = 0.0;
         for (int i = 0; i < items.Count; i++)
         {
-            rawWidths[i] = Math.Max(minW, (durations[i] / liveTotalSeconds) * usable);
+            rawWidths[i] = Math.Max(minW, (durations[i] / liveTotalSeconds) * clipsUsable);
             rawSum += rawWidths[i];
         }
 
@@ -216,18 +228,18 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
         double reelAcc = 0.0;
         for (int i = 0; i < items.Count; i++)
         {
-            double w = (rawWidths[i] / rawSum) * usable;
+            double w = (rawWidths[i] / rawSum) * clipsUsable;
             double x1 = x;
             double x2 = (i == items.Count - 1) ? (PadX + usable) : (x + w);
 
-            // Tuck the (×) badge cleanly in the TOP-RIGHT corner, safely out of the center scrub path!
-            double delX = (x2 - x1) >= 26.0
-                ? Math.Clamp(x2 - 9.0, x1 + 9.0, width - PadX - 6.0)
+            // Place Hold-to-Delete (×) badge neatly in top-right interior, safely clear of trim handles
+            double delX = (x2 - x1) >= 34.0
+                ? Math.Clamp(x2 - 12.5, x1 + 11.0, width - PadX - 8.0)
                 : Math.Clamp((x1 + x2) * 0.5, PadX + 7.0, width - PadX - 7.0);
-            double delY = 7.0;
+            double delY = 6.5;
 
             layouts.Add(new ClipLayout(items[i], i, x1, x2, durations[i], reelAcc, delX, delY));
-            x = x2;
+            x = x2 + gap;
             reelAcc += durations[i];
         }
 
@@ -253,33 +265,31 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
         var layouts = BuildLayout(width, out _);
         if (layouts.Count == 0) return ReelHitResult.None;
 
-        // 1. Check active hovered clip's corner Hold-to-Delete (×) badge and edge handles
+        // 1. Check active hovered clip's corner Hold-to-Delete (×) badge first (only while inside that clip)
         if (!string.IsNullOrEmpty(_hoveredSegmentId) && _resizingClip is null && !_isScrubbing)
         {
             var active = layouts.FirstOrDefault(l => l.Clip.SegmentId == _hoveredSegmentId);
-            if (active.Clip is not null)
+            if (active.Clip is not null && pt.X >= active.X1 && pt.X <= active.X2)
             {
                 double dx = pt.X - active.DeleteCenterX;
                 double dy = pt.Y - active.DeleteCenterY;
-                if ((dx * dx + dy * dy) <= (DeleteRadius + 2.0) * (DeleteRadius + 2.0))
+                if ((dx * dx + dy * dy) <= (DeleteRadius + 1.8) * (DeleteRadius + 1.8))
                     return new ReelHitResult(ReelHitKind.DeleteButton, active.Clip, active.Index);
-
-                if (Math.Abs(pt.X - active.X1) <= 5.0)
-                    return new ReelHitResult(ReelHitKind.LeftHandle, active.Clip, active.Index);
-                if (Math.Abs(pt.X - active.X2) <= 5.0)
-                    return new ReelHitResult(ReelHitKind.RightHandle, active.Clip, active.Index);
             }
         }
 
-        // 2. Hit-test edge handles and clip body across all clips
+        // 2. Interior-biased hit testing across clips (zero handle-stealing across gaps!)
         for (int i = 0; i < layouts.Count; i++)
         {
             var l = layouts[i];
-            if (pt.X >= l.X1 - 2.0 && pt.X <= l.X2 + 2.0)
+            double clipW = l.X2 - l.X1;
+            if (pt.X >= l.X1 - 1.5 && pt.X <= l.X2 + 1.5)
             {
-                if (Math.Abs(pt.X - l.X1) <= 4.5)
+                double edgeZone = Math.Min(6.5, Math.Max(3.5, clipW * 0.28));
+
+                if (pt.X <= l.X1 + edgeZone)
                     return new ReelHitResult(ReelHitKind.LeftHandle, l.Clip, l.Index);
-                if (Math.Abs(pt.X - l.X2) <= 4.5)
+                if (pt.X >= l.X2 - edgeZone)
                     return new ReelHitResult(ReelHitKind.RightHandle, l.Clip, l.Index);
 
                 return new ReelHitResult(ReelHitKind.ClipBody, l.Clip, l.Index);
@@ -312,6 +322,16 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
                 reelSec = l.LiveReelStart + frac * l.LiveDuration;
                 return true;
             }
+            if (i + 1 < layouts.Count && clampedX < layouts[i + 1].X1)
+            {
+                // In the visual gap between clips -> snap cleanly to the closer edge
+                bool closerToNext = (layouts[i + 1].X1 - clampedX) < (clampedX - l.X2);
+                var chosen = closerToNext ? layouts[i + 1] : l;
+                clip = chosen.Clip;
+                localSec = closerToNext ? chosen.Clip.StartSeconds : chosen.Clip.EndSeconds - 0.1;
+                reelSec = closerToNext ? chosen.LiveReelStart : chosen.LiveReelStart + chosen.LiveDuration;
+                return true;
+            }
         }
         return false;
     }
@@ -324,7 +344,7 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
         var hit = UpdateHover(pt);
         if (hit.Clip is null) return;
 
-        // 1. Corner (×) badge: start SAFE 0.85s press-and-hold (accidental tap does NOT delete!)
+        // 1. Corner (×) badge: start SAFE 0.85s press-and-hold
         if (hit.Kind == ReelHitKind.DeleteButton)
         {
             _holdDeleteClip = hit.Clip;
@@ -334,25 +354,26 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
             HoverScrubChanged?.Invoke(false, 0, string.Empty, string.Empty);
             CaptureMouse();
             InvalidateVisual();
-            StatusHintChanged?.Invoke($"Hold × for 1s to delete highlight #{hit.Index + 1} (or Right-click)");
+            StatusHintChanged?.Invoke($"Hold × for 1s to delete Clip #{hit.Index + 1} (or Right-click)");
             e.Handled = true;
             return;
         }
 
-        // 2. Edge Handles: live trim/extend
+        // 2. Edge Handles: unmistakable live trim/extend with active callout
         if (hit.Kind is ReelHitKind.LeftHandle or ReelHitKind.RightHandle)
         {
             double usable = Math.Max(1.0, ActualWidth - PadX * 2.0);
             double total = Math.Max(1.0, TotalDuration);
 
             _resizingClip = hit.Clip;
+            _resizingIndex = hit.Index;
             _resizingEdge = hit.Kind;
             _dragStartMouseX = pt.X;
             _dragScaleSecPerPx = Math.Clamp(total / usable, 0.04, 12.0);
             _liveStartSec = hit.Clip.StartSeconds;
             _liveEndSec = hit.Clip.EndSeconds;
 
-            HoverScrubChanged?.Invoke(false, 0, string.Empty, string.Empty);
+            EmitActiveResizeCallout(pt.X);
             Cursor = Cursors.SizeWE;
             CaptureMouse();
             InvalidateVisual();
@@ -360,7 +381,7 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
             return;
         }
 
-        // 3. Body: true seekbar click-and-drag scrubbing!
+        // 3. Body: true seekbar click-and-drag scrubbing
         if (TryMapXToSeekTarget(pt.X, out var targetClip, out double localSec, out double reelSec) && targetClip is not null)
         {
             _isScrubbing = true;
@@ -375,6 +396,36 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
         }
     }
 
+    private void EmitActiveResizeCallout(double fallbackX)
+    {
+        if (_resizingClip is null) return;
+        var layouts = BuildLayout(ActualWidth, out double liveTotal);
+        var active = layouts.FirstOrDefault(l => l.Clip.SegmentId == _resizingClip.SegmentId);
+        double anchorX = active.Clip is not null
+            ? (_resizingEdge == ReelHitKind.LeftHandle ? active.X1 : active.X2)
+            : Math.Clamp(fallbackX, PadX, ActualWidth - PadX);
+
+        double clipLen = Math.Max(0, _liveEndSec - _liveStartSec);
+        // Positive delta always means the highlight got LONGER; negative means SHORTER
+        double deltaLen = _resizingEdge == ReelHitKind.LeftHandle
+            ? (_resizingClip.StartSeconds - _liveStartSec)
+            : (_liveEndSec - _resizingClip.EndSeconds);
+        string deltaTag = Math.Abs(deltaLen) < 0.4
+            ? "0s"
+            : (deltaLen > 0 ? $"+{Math.Round(deltaLen):0}s" : $"{Math.Round(deltaLen):0}s");
+
+        string badge = _resizingEdge == ReelHitKind.LeftHandle
+            ? $"◀ {TimeFormatter.FormatDuration(_liveStartSec)} ({deltaTag})"
+            : $"{TimeFormatter.FormatDuration(_liveEndSec)} ▶ ({deltaTag})";
+
+        string sideLabel = _resizingEdge == ReelHitKind.LeftHandle ? "START" : "END";
+        string epLabel = $"Clip #{_resizingIndex + 1} {sideLabel} · Len {TimeFormatter.FormatDuration(clipLen)}";
+
+        HoverScrubChanged?.Invoke(true, anchorX, badge, epLabel);
+        StatusHintChanged?.Invoke(
+            $"Trimming Clip #{_resizingIndex + 1} {sideLabel} (#{_resizingClip.EpisodeNumber} {_resizingClip.EpisodeTitle}): {TimeFormatter.FormatDuration(_liveStartSec)}–{TimeFormatter.FormatDuration(_liveEndSec)} ({deltaTag})  ·  Total: {TimeFormatter.FormatCourseDuration(liveTotal)}");
+    }
+
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
@@ -383,7 +434,6 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
         _isPointerOver = true;
         _hoverMouseX = pt.X;
 
-        // Cancel hold-to-delete if mouse drifts off the (×) badge
         if (_holdDeleteClip is not null)
         {
             var layouts = BuildLayout(ActualWidth, out _);
@@ -401,7 +451,6 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
             return;
         }
 
-        // Active seekbar scrubbing
         if (_isScrubbing && e.LeftButton == MouseButtonState.Pressed)
         {
             if (TryMapXToSeekTarget(pt.X, out var targetClip, out double localSec, out double reelSec) && targetClip is not null)
@@ -416,7 +465,6 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
             return;
         }
 
-        // Active edge resizing
         if (_resizingClip is not null && e.LeftButton == MouseButtonState.Pressed)
         {
             double deltaSec = (pt.X - _dragStartMouseX) * _dragScaleSecPerPx;
@@ -442,14 +490,10 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
             }
 
             InvalidateVisual();
-            BuildLayout(ActualWidth, out double liveTotal);
-            double clipLen = Math.Max(0, _liveEndSec - _liveStartSec);
-            StatusHintChanged?.Invoke(
-                $"Resize #{_resizingClip.EpisodeNumber} {_resizingClip.EpisodeTitle}: {TimeFormatter.FormatDuration(_liveStartSec)}–{TimeFormatter.FormatDuration(_liveEndSec)} ({TimeFormatter.FormatDuration(clipLen)})  ·  Total: {TimeFormatter.FormatCourseDuration(liveTotal)}");
+            EmitActiveResizeCallout(pt.X);
             return;
         }
 
-        // Normal hover: show ghost scrubber + floating live preview pill!
         var hit = UpdateHover(pt);
         InvalidateVisual();
 
@@ -465,17 +509,32 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
         {
             Cursor = Cursors.Hand;
             HoverScrubChanged?.Invoke(false, 0, string.Empty, string.Empty);
-            ToolTip = $"Hold 1s to delete highlight from #{hit.Clip.EpisodeNumber} {hit.Clip.EpisodeTitle} (Undo available)";
+            ToolTip = $"Hold 1s to delete Clip #{hit.Index + 1} (#{hit.Clip.EpisodeNumber} {hit.Clip.EpisodeTitle}) — Undo available";
             return;
         }
 
         if (hit.Kind is ReelHitKind.LeftHandle or ReelHitKind.RightHandle)
         {
             Cursor = Cursors.SizeWE;
-            HoverScrubChanged?.Invoke(false, 0, string.Empty, string.Empty);
-            ToolTip = hit.Kind == ReelHitKind.LeftHandle
-                ? $"Drag edge to adjust start ({TimeFormatter.FormatDuration(hit.Clip.StartSeconds)})"
-                : $"Drag edge to adjust end ({TimeFormatter.FormatDuration(hit.Clip.EndSeconds)})";
+            ToolTip = null;
+            var layouts = BuildLayout(ActualWidth, out _);
+            var active = layouts.FirstOrDefault(l => l.Clip.SegmentId == hit.Clip.SegmentId);
+            double edgeX = active.Clip is not null
+                ? (hit.Kind == ReelHitKind.LeftHandle ? active.X1 : active.X2)
+                : Math.Clamp(pt.X, PadX, ActualWidth - PadX);
+
+            if (hit.Kind == ReelHitKind.LeftHandle)
+            {
+                HoverScrubChanged?.Invoke(true, edgeX, "◀ START",
+                    $"Clip #{hit.Index + 1} · #{hit.Clip.EpisodeNumber} ({TimeFormatter.FormatDuration(hit.Clip.StartSeconds)}) — drag to resize");
+                StatusHintChanged?.Invoke($"Drag LEFT handle of Clip #{hit.Index + 1} to extend/trim its start ({TimeFormatter.FormatDuration(hit.Clip.StartSeconds)})");
+            }
+            else
+            {
+                HoverScrubChanged?.Invoke(true, edgeX, "END ▶",
+                    $"Clip #{hit.Index + 1} · #{hit.Clip.EpisodeNumber} ({TimeFormatter.FormatDuration(hit.Clip.EndSeconds)}) — drag to resize");
+                StatusHintChanged?.Invoke($"Drag RIGHT handle of Clip #{hit.Index + 1} to extend/trim its end ({TimeFormatter.FormatDuration(hit.Clip.EndSeconds)})");
+            }
             return;
         }
 
@@ -483,7 +542,7 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
         ToolTip = null;
         if (TryMapXToSeekTarget(pt.X, out var hoverClip, out _, out double hoverReelSec) && hoverClip is not null)
         {
-            HoverScrubChanged?.Invoke(true, Math.Clamp(pt.X, PadX, ActualWidth - PadX), TimeFormatter.FormatDuration(hoverReelSec), $"#{hoverClip.EpisodeNumber} {hoverClip.EpisodeTitle}");
+            HoverScrubChanged?.Invoke(true, Math.Clamp(pt.X, PadX, ActualWidth - PadX), TimeFormatter.FormatDuration(hoverReelSec), $"Clip #{hit.Index + 1} · #{hoverClip.EpisodeNumber} {hoverClip.EpisodeTitle}");
         }
     }
 
@@ -567,13 +626,13 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
         string span = $"{TimeFormatter.FormatDuration(clip.StartSeconds)}–{TimeFormatter.FormatDuration(clip.EndSeconds)}";
         var menu = new ContextMenu();
 
-        var playItem = new MenuItem { Header = $"▶ Play #{clip.EpisodeNumber} {clip.EpisodeTitle} ({span})" };
+        var playItem = new MenuItem { Header = $"▶ Play Clip #{hit.Index + 1} · #{clip.EpisodeNumber} {clip.EpisodeTitle} ({span})" };
         playItem.Click += (_, _) => ClipClicked?.Invoke(clip, clip.StartSeconds);
         menu.Items.Add(playItem);
 
         menu.Items.Add(new Separator());
 
-        var delItem = new MenuItem { Header = $"× Remove this Highlight ({span})" };
+        var delItem = new MenuItem { Header = $"× Remove Clip #{hit.Index + 1} ({span})" };
         delItem.Click += (_, _) => ClipDeleted?.Invoke(clip.MediaItemId, clip.SegmentId);
         menu.Items.Add(delItem);
 
@@ -626,8 +685,10 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
         double en = _liveEndSec;
 
         _resizingClip = null;
+        _resizingIndex = -1;
         _resizingEdge = ReelHitKind.None;
         Cursor = Cursors.Arrow;
+        HoverScrubChanged?.Invoke(false, 0, string.Empty, string.Empty);
         InvalidateVisual();
 
         if (clip is not null)
@@ -652,7 +713,6 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
         var layouts = BuildLayout(width, out double liveTotal);
         if (layouts.Count == 0 || liveTotal <= 0.01) return;
 
-        // Compute playhead X coordinate (for played-vs-unplayed gold progress & round thumb!)
         bool hasLivePos = _isScrubbing || CurrentReelPosition >= 0.0;
         double activeReelPos = _isScrubbing ? _scrubReelSec : Math.Max(0.0, CurrentReelPosition);
         double thumbX = layouts[0].X1;
@@ -675,38 +735,46 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
             }
         }
 
+        string? focusedId = _resizingClip?.SegmentId ?? _holdDeleteClip?.SegmentId ?? _hoveredSegmentId;
+        ReelHitKind activeEdge = _resizingClip is not null ? _resizingEdge : _hoveredKind;
+        bool isEdgeTrimFocus = !string.IsNullOrEmpty(focusedId) &&
+                               (activeEdge is ReelHitKind.LeftHandle or ReelHitKind.RightHandle);
+
         ClipLayout? activeLayout = null;
         double barTop = channelTop + 2.0;
         double barH = Math.Max(6.0, channelH - 4.0);
 
-        // 2. Render every clip with vivid played-left / soft unplayed-right gold fill
+        // 2. Render every clip as a distinct rounded capsule (with physical gap + neighbor dimming when trimming!)
         for (int i = 0; i < layouts.Count; i++)
         {
             var l = layouts[i];
-            bool isActive = l.Clip.SegmentId == _hoveredSegmentId ||
-                            (_resizingClip is not null && l.Clip.SegmentId == _resizingClip.SegmentId) ||
-                            (_holdDeleteClip is not null && l.Clip.SegmentId == _holdDeleteClip.SegmentId);
-            if (isActive) activeLayout = l;
+            bool isTarget = l.Clip.SegmentId == focusedId;
+            if (isTarget) activeLayout = l;
 
-            double rx1 = l.X1 + 0.6;
-            double rw = Math.Max(1.5, (l.X2 - l.X1) - 1.2);
+            double rx1 = l.X1;
+            double rw = Math.Max(2.0, l.X2 - l.X1);
             Brush unplayed = (i % 2 == 0) ? UnplayedEvenFill : UnplayedOddFill;
             Brush played = (i % 2 == 0) ? PlayedEvenFill : PlayedOddFill;
 
-            dc.DrawRoundedRectangle(unplayed, null, new Rect(rx1, barTop, rw, barH), 2.5, 2.5);
+            dc.DrawRoundedRectangle(unplayed, null, new Rect(rx1, barTop, rw, barH), 3.0, 3.0);
 
             if (hasLivePos && thumbX > rx1)
             {
                 double playedW = Math.Clamp(thumbX - rx1, 0.0, rw);
                 if (playedW > 0.5)
-                    dc.DrawRoundedRectangle(played, null, new Rect(rx1, barTop, playedW, barH), 2.5, 2.5);
+                    dc.DrawRoundedRectangle(played, null, new Rect(rx1, barTop, playedW, barH), 3.0, 3.0);
             }
 
-            if (isActive)
-                dc.DrawRoundedRectangle(HoverTintFill, HoverClipPen, new Rect(rx1, barTop, rw, barH), 2.5, 2.5);
-
-            if (i > 0)
-                dc.DrawLine(ClipDividerPen, new Point(l.X1, channelTop + 1.0), new Point(l.X1, channelTop + channelH - 1.0));
+            if (isEdgeTrimFocus && !isTarget)
+            {
+                // Dim non-target clips so the user sees unmistakably which clip owns the active edge!
+                dc.DrawRoundedRectangle(DimNeighborOverlay, null, new Rect(rx1, barTop, rw, barH), 3.0, 3.0);
+            }
+            else if (isTarget)
+            {
+                dc.DrawRoundedRectangle(HoverTintFill, isEdgeTrimFocus ? TrimFocusClipPen : HoverClipPen,
+                    new Rect(rx1, barTop, rw, barH), 3.0, 3.0);
+            }
         }
 
         // 3. Cyan dots for Notes that sit inside highlighted clips
@@ -726,28 +794,31 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
                         double frac = l.Clip.DurationSeconds > 0.01
                             ? Math.Clamp((cn.Note.TimestampSeconds - l.Clip.StartSeconds) / l.Clip.DurationSeconds, 0.0, 1.0)
                             : 0.5;
-                        double nx = l.X1 + 2.5 + frac * Math.Max(1.0, (l.X2 - l.X1) - 5.0);
-                        dc.DrawEllipse(NoteDotFill, NoteDotOutline, new Point(nx, channelTop + 1.5), 2.6, 2.6);
+                        double nx = l.X1 + 3.0 + frac * Math.Max(1.0, (l.X2 - l.X1) - 6.0);
+                        dc.DrawEllipse(NoteDotFill, NoteDotOutline, new Point(nx, channelTop + 1.5), 2.5, 2.5);
                     }
                 }
             }
         }
 
-        // 4. Hover Ghost Scrubber Line (immediately signals click-to-seek!)
+        // 4. Hover Ghost Scrubber Line (only on clip body)
         if (_isPointerOver && !_isScrubbing && _resizingClip is null && _holdDeleteClip is null &&
             _hoveredKind == ReelHitKind.ClipBody && _hoverMouseX >= PadX && _hoverMouseX <= width - PadX)
         {
             dc.DrawLine(HoverGhostPen, new Point(_hoverMouseX, 3.0), new Point(_hoverMouseX, height - 3.0));
         }
 
-        // 5. Hovered / Resizing clip edge handles + SAFE corner Hold-to-Delete (×) badge
+        // 5. Inward-Facing Bracket Trim Handles ([ and ]) + SAFE corner Hold-to-Delete (×) badge
         if (activeLayout.HasValue && !_isScrubbing)
         {
             var a = activeLayout.Value;
-            dc.DrawRoundedRectangle(HandleFill, DarkOutlinePen, new Rect(a.X1 - 2.2, channelTop - 1.0, 4.4, channelH + 2.0), 2.0, 2.0);
-            dc.DrawRoundedRectangle(HandleFill, DarkOutlinePen, new Rect(a.X2 - 2.2, channelTop - 1.0, 4.4, channelH + 2.0), 2.0, 2.0);
+            bool leftActive = activeEdge == ReelHitKind.LeftHandle;
+            bool rightActive = activeEdge == ReelHitKind.RightHandle;
 
-            if (_resizingClip is null)
+            DrawInwardTrimHandle(dc, a.X1, channelTop, channelH, isLeft: true, isActive: leftActive);
+            DrawInwardTrimHandle(dc, a.X2, channelTop, channelH, isLeft: false, isActive: rightActive);
+
+            if (_resizingClip is null && !isEdgeTrimFocus)
             {
                 var c = new Point(a.DeleteCenterX, a.DeleteCenterY);
                 bool isHoldingThis = _holdDeleteClip is not null && _holdDeleteClip.SegmentId == a.Clip.SegmentId;
@@ -764,8 +835,8 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
             }
         }
 
-        // 6. Unmistakable Round Seekbar Playhead Thumb (always visible so the bar reads instantly as a real seekbar!)
-        if (_resizingClip is null)
+        // 6. Round Seekbar Playhead Thumb (hidden while trimming edges so it never blocks trim handles)
+        if (_resizingClip is null && !isEdgeTrimFocus)
         {
             bool prominent = IsHighlightsMode || hasLivePos;
             double radius = prominent ? 6.2 : 5.0;
@@ -776,6 +847,35 @@ public sealed class CourseHighlightsReelTrack : FrameworkElement
                 prominent ? ThumbFill : ThumbIdleFill,
                 prominent ? ThumbActiveRingPen : ThumbIdleRingPen,
                 center, radius, radius);
+        }
+    }
+
+    private static void DrawInwardTrimHandle(DrawingContext dc, double edgeX, double channelTop, double channelH, bool isLeft, bool isActive)
+    {
+        double w = isActive ? 5.5 : 3.6;
+        double top = isActive ? (channelTop - 2.0) : (channelTop + 0.5);
+        double h = isActive ? (channelH + 4.0) : (channelH - 1.0);
+        double rectX = isLeft ? edgeX : (edgeX - w);
+
+        dc.DrawRoundedRectangle(
+            isActive ? ActiveEdgeHandleFill : PassiveHandleFill,
+            DarkOutlinePen,
+            new Rect(rectX, top, w, h),
+            1.8, 1.8);
+
+        if (isActive)
+        {
+            // Draw clear inward bracket lips ([ on left edge, ] on right edge) pointing INTO the target clip
+            double inwardDir = isLeft ? 1.0 : -1.0;
+            double lipStartX = isLeft ? edgeX + 1.0 : edgeX - 1.0;
+            double lipEndX = lipStartX + inwardDir * 7.5;
+            dc.DrawLine(ActiveEdgeBracketPen, new Point(lipStartX, top + 0.5), new Point(lipEndX, top + 0.5));
+            dc.DrawLine(ActiveEdgeBracketPen, new Point(lipStartX, top + h - 0.5), new Point(lipEndX, top + h - 0.5));
+
+            // Tiny crisp grip bar inside the active handle
+            double midY = top + h * 0.5;
+            double cx = rectX + w * 0.5;
+            dc.DrawRectangle(ActiveEdgeChevronFill, null, new Rect(cx - 0.65, midY - 3.5, 1.3, 7.0));
         }
     }
 

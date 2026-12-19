@@ -17,7 +17,9 @@ public partial class ExportHighlightsDialog : Window
     private CancellationTokenSource? _exportCts;
     private bool _isExporting;
     private string? _lastOutputPath;
+    private bool _lastOutputWasFolder;
     private ExportPreflightSummary? _currentPreflight;
+    private string? _autoSwitchedHint;
 
     public ExportHighlightsDialog(CoursePlaylist? playlist = null, MediaItem? currentItem = null)
     {
@@ -25,29 +27,59 @@ public partial class ExportHighlightsDialog : Window
         _playlist = playlist;
         _currentItem = currentItem;
 
-        bool currentHasHl = HighlightExportService.CollectClips(playlist, currentItem, ExportScope.CurrentFile).Count > 0;
-        bool courseHasHl = HighlightExportService.CollectClips(playlist, currentItem, ExportScope.WholeCourse).Count > 0;
-        bool isMulti = playlist is not null && playlist.Items.Count > 1;
+        var currentClips = HighlightExportService.CollectClips(playlist, currentItem, ExportScope.CurrentFile);
+        var courseClips = HighlightExportService.CollectClips(playlist, currentItem, ExportScope.WholeCourse);
+        int courseLessonCount = courseClips.Select(c => c.SourceFilePath).Distinct(StringComparer.OrdinalIgnoreCase).Count();
 
-        ScopeCourseRadio.IsEnabled = isMulti || courseHasHl;
-        if (isMulti && courseHasHl && !currentHasHl)
-            ScopeCourseRadio.IsChecked = true;
-        else if (currentHasHl)
-            ScopeCurrentRadio.IsChecked = true;
-        else
-            ScopeCourseRadio.IsChecked = true;
+        ExportFormat initialFmt = (courseClips.Count > 0 ? courseClips : currentClips).Count > 0 &&
+                                  (courseClips.Count > 0 ? courseClips : currentClips).All(c => c.IsAudioSource)
+            ? ExportFormat.AudioMp3
+            : ExportFormat.VideoMp4_720p;
 
-        var initialClips = HighlightExportService.CollectClips(_playlist, _currentItem, SelectedScope);
-        if (initialClips.Count > 0 && initialClips.All(c => c.IsAudioSource))
+        if (initialFmt == ExportFormat.AudioMp3)
             FmtMp3Radio.IsChecked = true;
         else
             Fmt720Radio.IsChecked = true;
 
+        ScopeCourseRadio.IsEnabled = courseClips.Count > 0;
+        ScopePerLessonRadio.IsEnabled = courseLessonCount > 1;
+        ScopeCurrentRadio.IsEnabled = currentClips.Count > 0;
+
+        // Default to Whole Course highlights unless duration/volume makes separate per-lesson files smarter
+        if (courseClips.Count > 0)
+        {
+            var smart = HighlightExportService.EvaluateWholeCourseHeaviness(courseClips, initialFmt);
+            if (smart.RecommendedScope == ExportScope.PerLessonSeparate && courseLessonCount > 1)
+            {
+                ScopePerLessonRadio.IsChecked = true;
+                _autoSwitchedHint = smart.RecommendationBanner;
+            }
+            else
+            {
+                ScopeCourseRadio.IsChecked = true;
+            }
+        }
+        else if (currentClips.Count > 0)
+        {
+            ScopeCurrentRadio.IsChecked = true;
+        }
+        else
+        {
+            ScopeCourseRadio.IsChecked = true;
+        }
+
         RefreshPreflight();
     }
 
-    private ExportScope SelectedScope =>
-        ScopeCourseRadio.IsChecked == true ? ExportScope.WholeCourse : ExportScope.CurrentFile;
+    private ExportScope SelectedScope
+    {
+        get
+        {
+            if (ScopePerLessonRadio.IsChecked == true) return ExportScope.PerLessonSeparate;
+            if (ScopeCourseRadio.IsChecked == true) return ExportScope.WholeCourse;
+            return ExportScope.CurrentFile;
+        }
+    }
 
     private ExportFormat SelectedFormat =>
         FmtMp3Radio.IsChecked == true
@@ -62,19 +94,44 @@ public partial class ExportHighlightsDialog : Window
     private void Option_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
+        if (SelectedScope != ExportScope.PerLessonSeparate)
+            _autoSwitchedHint = null;
         RefreshPreflight();
     }
 
     private void RefreshPreflight()
     {
-        var clips = HighlightExportService.CollectClips(_playlist, _currentItem, SelectedScope);
+        var scope = SelectedScope;
+        var collectScope = scope == ExportScope.CurrentFile ? ExportScope.CurrentFile : ExportScope.WholeCourse;
+        var clips = HighlightExportService.CollectClips(_playlist, _currentItem, collectScope);
         string? defaultDir = CourseSidecarStore.ResolveCourseFolder(_playlist);
-        _currentPreflight = HighlightExportService.AnalyzePreflight(clips, SelectedFormat, defaultDir);
+        _currentPreflight = HighlightExportService.AnalyzePreflightForScope(clips, SelectedFormat, scope, defaultDir);
 
-        SummaryMainText.Text = $"{_currentPreflight.Clips.Count} clip(s) across {_currentPreflight.FileCount} file(s)  ·  {TimeFormatter.FormatCourseDuration(_currentPreflight.TotalSeconds)}";
+        string outputModeLabel = scope == ExportScope.PerLessonSeparate
+            ? $"{_currentPreflight.FileCount} separate files"
+            : "1 merged file";
+
+        SummaryMainText.Text = _currentPreflight.Clips.Count > 0
+            ? $"{_currentPreflight.Clips.Count} clip(s) across {_currentPreflight.FileCount} lesson(s)  ·  {TimeFormatter.FormatCourseDuration(_currentPreflight.TotalSeconds)}  ({outputModeLabel})"
+            : "0 clips · 0s";
+
         SummarySubText.Text = _currentPreflight.Clips.Count > 0
             ? $"Estimated output: ~{_currentPreflight.EstimatedSizeMB:0.0} MB  ·  Free disk: {(_currentPreflight.FreeDiskMB / 1024.0):0.1} GB"
-            : "Mark highlights with + HL first, then export.";
+            : "Mark highlights with Highlight first, then export.";
+
+        StartExportBtn.Content = scope == ExportScope.PerLessonSeparate
+            ? "Choose Output Folder & Export..."
+            : "Choose Save Location & Export...";
+
+        if (!string.IsNullOrWhiteSpace(_autoSwitchedHint) && scope == ExportScope.PerLessonSeparate)
+        {
+            SmartHintText.Text = _autoSwitchedHint;
+            SmartHintBanner.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            SmartHintBanner.Visibility = Visibility.Collapsed;
+        }
 
         if (!string.IsNullOrWhiteSpace(_currentPreflight.WarningMessage))
         {
@@ -104,26 +161,51 @@ public partial class ExportHighlightsDialog : Window
         if (_isExporting || _currentPreflight is null || !_currentPreflight.IsAllowed)
             return;
 
-        bool isMp3 = SelectedFormat == ExportFormat.AudioMp3;
-        string baseName = SelectedScope == ExportScope.WholeCourse
-            ? $"{SanitizeFileName(_playlist?.Name ?? "Course")}_Highlights"
-            : $"{SanitizeFileName(_currentItem?.Title ?? "Video")}_Highlights";
+        var scope = SelectedScope;
+        var format = SelectedFormat;
+        bool isMp3 = format == ExportFormat.AudioMp3;
+        string defaultDir = CourseSidecarStore.ResolveCourseFolder(_playlist)
+                            ?? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
 
-        var saveDlg = new SaveFileDialog
+        string targetPath;
+        bool isFolderExport = scope == ExportScope.PerLessonSeparate;
+
+        if (isFolderExport)
         {
-            Title = "Save Exported Highlights",
-            FileName = baseName + (isMp3 ? ".mp3" : ".mp4"),
-            Filter = isMp3 ? "MP3 Audio|*.mp3" : "MP4 Video|*.mp4",
-            InitialDirectory = CourseSidecarStore.ResolveCourseFolder(_playlist)
-                               ?? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
-        };
+            var folderDlg = new OpenFolderDialog
+            {
+                Title = "Select Output Folder for Per-Lesson Highlight Exports",
+                InitialDirectory = defaultDir
+            };
+            if (folderDlg.ShowDialog(this) != true || string.IsNullOrWhiteSpace(folderDlg.FolderName))
+                return;
 
-        if (saveDlg.ShowDialog(this) != true || string.IsNullOrWhiteSpace(saveDlg.FileName))
-            return;
+            string subName = $"{SanitizeFileName(_playlist?.Name ?? "Course")}_Highlights";
+            targetPath = Path.Combine(folderDlg.FolderName, subName);
+        }
+        else
+        {
+            string baseName = scope == ExportScope.WholeCourse
+                ? $"{SanitizeFileName(_playlist?.Name ?? "Course")}_Highlights"
+                : $"{SanitizeFileName(_currentItem?.Title ?? "Video")}_Highlights";
 
-        string targetPath = saveDlg.FileName;
-        var recheck = HighlightExportService.AnalyzePreflight(
-            _currentPreflight.Clips, SelectedFormat, Path.GetDirectoryName(targetPath));
+            var saveDlg = new SaveFileDialog
+            {
+                Title = "Save Exported Highlights",
+                FileName = baseName + (isMp3 ? ".mp3" : ".mp4"),
+                Filter = isMp3 ? "MP3 Audio|*.mp3" : "MP4 Video|*.mp4",
+                InitialDirectory = defaultDir
+            };
+
+            if (saveDlg.ShowDialog(this) != true || string.IsNullOrWhiteSpace(saveDlg.FileName))
+                return;
+
+            targetPath = saveDlg.FileName;
+        }
+
+        var recheck = HighlightExportService.AnalyzePreflightForScope(
+            _currentPreflight.Clips, format, scope,
+            isFolderExport ? Path.GetDirectoryName(targetPath) : Path.GetDirectoryName(targetPath));
         if (!recheck.IsAllowed)
         {
             ErrorText.Text = recheck.BlockingReason ?? "Cannot start export.";
@@ -140,7 +222,9 @@ public partial class ExportHighlightsDialog : Window
             ProgressLabel.Text = u.StageText;
         });
 
-        var result = await _exporter.ExportAsync(_currentPreflight.Clips, SelectedFormat, targetPath, progress, _exportCts.Token);
+        ExportResult result = isFolderExport
+            ? await _exporter.ExportPerLessonAsync(_currentPreflight.Clips, format, targetPath, progress, _exportCts.Token)
+            : await _exporter.ExportAsync(_currentPreflight.Clips, format, targetPath, progress, _exportCts.Token);
 
         SetExportingUi(false);
         _exportCts.Dispose();
@@ -149,7 +233,11 @@ public partial class ExportHighlightsDialog : Window
         if (result.Success)
         {
             _lastOutputPath = result.OutputPath;
-            ProgressLabel.Text = $"Done! Saved to {Path.GetFileName(result.OutputPath)}";
+            _lastOutputWasFolder = isFolderExport;
+            OpenOutputBtn.Content = isFolderExport ? "Open Export Folder" : "Show Exported File";
+            ProgressLabel.Text = isFolderExport
+                ? $"Done! Saved separate lesson files in {Path.GetFileName(result.OutputPath)}"
+                : $"Done! Saved to {Path.GetFileName(result.OutputPath)}";
             ExportProgressBar.Value = 100;
             OpenOutputBtn.Visibility = Visibility.Visible;
             ErrorBanner.Visibility = Visibility.Collapsed;
@@ -161,15 +249,22 @@ public partial class ExportHighlightsDialog : Window
         }
         else
         {
-            ProgressLabel.Text = "Export cancelled and temporary files cleaned up.";
+            ProgressLabel.Text = string.IsNullOrWhiteSpace(result.Message)
+                ? "Export cancelled and temporary files cleaned up."
+                : result.Message;
         }
     }
 
     private void SetExportingUi(bool exporting)
     {
         _isExporting = exporting;
-        ScopeCurrentRadio.IsEnabled = !exporting;
-        ScopeCourseRadio.IsEnabled = !exporting && (_playlist?.Items.Count > 1 || HighlightExportService.CollectClips(_playlist, _currentItem, ExportScope.WholeCourse).Count > 0);
+        var currentClips = HighlightExportService.CollectClips(_playlist, _currentItem, ExportScope.CurrentFile);
+        var courseClips = HighlightExportService.CollectClips(_playlist, _currentItem, ExportScope.WholeCourse);
+        int lessonCount = courseClips.Select(c => c.SourceFilePath).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+
+        ScopeCurrentRadio.IsEnabled = !exporting && currentClips.Count > 0;
+        ScopeCourseRadio.IsEnabled = !exporting && courseClips.Count > 0;
+        ScopePerLessonRadio.IsEnabled = !exporting && lessonCount > 1;
         Fmt720Radio.IsEnabled = !exporting;
         Fmt1080Radio.IsEnabled = !exporting;
         FmtMp3Radio.IsEnabled = !exporting;
@@ -191,24 +286,25 @@ public partial class ExportHighlightsDialog : Window
 
     private void OpenOutput_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(_lastOutputPath) || !File.Exists(_lastOutputPath)) return;
+        if (string.IsNullOrWhiteSpace(_lastOutputPath)) return;
         try
         {
-            Process.Start(new ProcessStartInfo
+            if (_lastOutputWasFolder && Directory.Exists(_lastOutputPath))
             {
-                FileName = "explorer.exe",
-                Arguments = $"/select,\"{_lastOutputPath}\"",
-                UseShellExecute = true
-            });
+                Process.Start(new ProcessStartInfo { FileName = "explorer.exe", Arguments = $"\"{_lastOutputPath}\"", UseShellExecute = true });
+            }
+            else if (File.Exists(_lastOutputPath))
+            {
+                Process.Start(new ProcessStartInfo { FileName = "explorer.exe", Arguments = $"/select,\"{_lastOutputPath}\"", UseShellExecute = true });
+            }
         }
         catch { }
     }
 
-    private static string SanitizeFileName(string raw)
+    private static string SanitizeFileName(string name)
     {
-        foreach (char c in Path.GetInvalidFileNameChars())
-            raw = raw.Replace(c, '_');
-        return string.IsNullOrWhiteSpace(raw) ? "Highlights" : raw.Trim();
+        var invalid = Path.GetInvalidFileNameChars();
+        string cleaned = new string(name.Select(ch => invalid.Contains(ch) ? '_' : ch).ToArray()).Trim();
+        return string.IsNullOrWhiteSpace(cleaned) ? "Highlights" : cleaned;
     }
 }
-

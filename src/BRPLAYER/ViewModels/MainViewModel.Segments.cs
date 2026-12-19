@@ -271,9 +271,12 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(HighlightsToggleLabel));
         OnPropertyChanged(nameof(NotesBadgeLabel));
         OnPropertyChanged(nameof(NotesTabLabel));
+        OnPropertyChanged(nameof(HasSidebarNotesCount));
+        OnPropertyChanged(nameof(SidebarNotesCountText));
         OnPropertyChanged(nameof(ShowEmptyNotesHint));
     }
 }
+
 
 
 

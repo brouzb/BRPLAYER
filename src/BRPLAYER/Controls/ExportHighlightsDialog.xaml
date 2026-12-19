@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Export Highlights"
-        Width="490" SizeToContent="Height"
+        Width="535" SizeToContent="Height"
         WindowStyle="None" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
@@ -87,12 +87,14 @@
 
             <!-- Scope Selection -->
             <TextBlock Text="1. What to Export" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
-            <Border Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="9" Padding="12,9" Margin="0,0,0,12">
-                <StackPanel Orientation="Horizontal">
-                    <RadioButton x:Name="ScopeCurrentRadio" Content="Current File Highlights" Foreground="{StaticResource TextPrimaryBrush}"
-                                 GroupName="ExpScope" Margin="0,0,22,0" Checked="Option_Changed" />
-                    <RadioButton x:Name="ScopeCourseRadio" Content="Whole Course Highlights" Foreground="{StaticResource TextPrimaryBrush}"
-                                 GroupName="ExpScope" Checked="Option_Changed" />
+            <Border Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="9" Padding="12,10" Margin="0,0,0,12">
+                <StackPanel>
+                    <RadioButton x:Name="ScopeCourseRadio" Content="Whole Course Highlights (1 Combined File · Default)"
+                                 Foreground="{StaticResource TextPrimaryBrush}" GroupName="ExpScope" Margin="0,0,0,7" Checked="Option_Changed" />
+                    <RadioButton x:Name="ScopePerLessonRadio" Content="Separate File per Lesson (1 File per Highlighted Video · Best for Heavy Courses)"
+                                 Foreground="{StaticResource TextPrimaryBrush}" GroupName="ExpScope" Margin="0,0,0,7" Checked="Option_Changed" />
+                    <RadioButton x:Name="ScopeCurrentRadio" Content="Current Lesson Highlights Only"
+                                 Foreground="{StaticResource TextPrimaryBrush}" GroupName="ExpScope" Checked="Option_Changed" />
                 </StackPanel>
             </Border>
 
@@ -115,6 +117,10 @@
                     <TextBlock x:Name="SummaryMainText" Text="0 clips · 0s" FontSize="12.5" FontWeight="SemiBold" Foreground="#FFD60A" />
                     <TextBlock x:Name="SummarySubText" Text="" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" />
                 </StackPanel>
+            </Border>
+
+            <Border x:Name="SmartHintBanner" Visibility="Collapsed" Background="#142938" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,0,0,10">
+                <TextBlock x:Name="SmartHintText" Text="" FontSize="11" Foreground="#9EE2FF" TextWrapping="Wrap" />
             </Border>
 
             <Border x:Name="WarningBanner" Visibility="Collapsed" Background="#3A2D12" BorderBrush="#FF9F0A" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,0,0,10">

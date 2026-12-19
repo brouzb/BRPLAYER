@@ -7,7 +7,7 @@
 A fast, offline, Apple-inspired dark video & audio course player for **Windows 10 & Windows 11**, engineered for long educational courses (hundreds of lessons, multi-hour videos, mixed horizontal/vertical recordings, and full Persian/RTL support).
 
 <!-- SCREENSHOT_START -->
-![BRPLAYER Main Interface](assets/screenshot-main-v3.jpg)
+![BRPLAYER Main Interface](assets/screenshot-main-v4.jpg)
 <!-- SCREENSHOT_END -->
 
 ## Download (Windows 10 / 11 x64)
@@ -22,6 +22,10 @@ Download the latest ready-to-use release from the **[Releases Page](https://gith
 > **First-run Windows SmartScreen note:** Because releases are not code-signed yet, Windows may display an *"Unknown publisher"* prompt on first launch — click **More info → Run anyway**.
 
 ## Key Features
+
+- **Smart Highlight Export & NLE-Grade Trimming:** Defaults to Whole Course combined export and automatically recommends **Smart Per-Lesson Batch Export** with clear warnings when highlights are long or heavy. Highlights Reel clips feature physical gaps, neighbor dimming, inward trim brackets, and live +/- second callouts.
+
+- **Dedicated Stop & Full-Width Sidebar Tabs:** Stop playback anytime to unload the active course and reset episodes, highlights, notes, and transcripts to a clean idle state (preserving saved resume points), with full-width **Episodes**, **Notes**, and **Transcript** tabs.
 - **Smart Dual Timeline:** Automatically shows a Whole-Course progress bar for multi-file courses (displaying course-wide Highlights, Skips, and Comment icons) and hides it on single-file courses.
 - **Timestamped Comments / Notes:** Add notes at any second (auto-pauses while writing, resumes on save). Hover comment bubbles on the seekbar to preview the first line; click to read/edit without interrupting playback and click **Play** inside the note only when you want to jump.
 - **Interactive Highlights & Skips:** Mark gold Highlights and red Skip ranges in any window state, resize edges live with handles, and delete safely with a 1-second Press-and-Hold + 8-second **Undo** banner. Skips stay active by default with a temporary bypass toggle.
@@ -53,6 +57,7 @@ dotnet publish src\BRPLAYER\BRPLAYER.csproj -c Release -r win-x64 --self-contain
 
 ## License
 Distributed under the [MIT License](LICENSE).
+
 
 
 

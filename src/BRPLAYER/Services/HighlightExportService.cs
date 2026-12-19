@@ -9,7 +9,8 @@ namespace BRPLAYER.Services;
 public enum ExportScope
 {
     CurrentFile = 0,
-    WholeCourse = 1
+    WholeCourse = 1,
+    PerLessonSeparate = 2
 }
 
 public enum ExportFormat
@@ -59,7 +60,7 @@ public sealed record ExportResult(
 /// - Concatenates normalized clips with `-c copy` (instant, zero quality loss).
 /// - Enforces realistic duration/disk guardrails so accidental multi-hundred-hour exports cannot freeze the PC.
 /// </summary>
-public sealed class HighlightExportService
+public sealed partial class HighlightExportService
 {
     public const double MaxVideoExportSeconds = 180.0 * 60.0; // 3 hours hard cap for MP4 video
     public const double MaxAudioExportSeconds = 600.0 * 60.0; // 10 hours hard cap for MP3 audio
@@ -379,3 +380,4 @@ public sealed class HighlightExportService
         }
     }
 }
+

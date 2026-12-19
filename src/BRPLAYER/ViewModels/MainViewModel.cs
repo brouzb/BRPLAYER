@@ -46,9 +46,15 @@ public sealed partial class MainViewModel : ObservableObject
                     ResetTemporarySkipBypassOnCourseSwitch();
                     RefreshCurrentVideoSegments();
                 }
+                else
+                {
+                    State.LastActivePlaylistId = null;
+                    ResetCourseStateWhenDeselected();
+                }
                 OnPropertyChanged(nameof(ActivePlaylistTitle));
                 OnPropertyChanged(nameof(HasPlaylists));
                 OnPropertyChanged(nameof(IsMultiFileCourse));
+                NotifySidebarHeaderAndTabBadges();
                 RecalculateProgress();
             }
         }
@@ -69,6 +75,7 @@ public sealed partial class MainViewModel : ObservableObject
                 RefreshCurrentVideoSegments();
                 OnPropertyChanged(nameof(CurrentTitle));
                 OnPropertyChanged(nameof(ShowEmptyStage));
+                OnPropertyChanged(nameof(CanStopPlayback));
                 RecalculateProgress();
             }
         }
@@ -527,6 +534,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 }
+
 
 
 

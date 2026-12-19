@@ -535,6 +535,35 @@ public partial class MainWindow
 
     private void PlayPause_Click(object sender, RoutedEventArgs e) => TogglePlayPauseAction();
 
+    private async void StopPlayback_Click(object sender, RoutedEventArgs e)
+    {
+        await StopPlaybackAndResetToIdleAsync(deselectPlaylist: true, statusMessage: "Playback stopped", saveState: true);
+    }
+
+    internal async Task StopPlaybackAndResetToIdleAsync(bool deselectPlaylist = true, string? statusMessage = null, bool saveState = false)
+    {
+        if (_vm.IsTranscribing)
+            TranscribeVideoButton_Click(this, new RoutedEventArgs());
+
+        if (_vm.HasUndoSegment)
+            DismissUndoBanner_Click(this, new RoutedEventArgs());
+
+        NoteHoverPopup.IsOpen = false;
+        CourseNoteHoverPopup.IsOpen = false;
+        ReelHoverPopup.IsOpen = false;
+        SpeedPopup.IsOpen = false;
+
+        await _engine.StopAndReleaseFileAsync();
+        _vm.ResetAllCourseAndMediaStateToIdle(deselectPlaylist);
+        UpdateStageVisualMode();
+
+        if (saveState)
+            _memoryStore.SaveFullState(_vm.State, forceSnapshot: true, allowEmptyOverwrite: true);
+
+        if (!string.IsNullOrWhiteSpace(statusMessage))
+            _vm.StatusMessage = statusMessage;
+    }
+
     private void TogglePlayPauseAction()
     {
         if (_vm.CurrentItem is null && _vm.SelectedPlaylist?.Model.ResumeItem is { } resume)
@@ -629,6 +658,16 @@ public partial class MainWindow
     private void Subtitles_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu();
+        var existingSubTracks = _currentTracks.Where(t => t.Type == "sub").ToList();
+        bool hasAnySubtitleReady = existingSubTracks.Count > 0 || _vm.HasTranscriptCues;
+        bool promoteOfflineGen = !hasAnySubtitleReady && _vm.CurrentItem is not null;
+
+        if (promoteOfflineGen)
+        {
+            AppendPrimaryOfflineSubtitleItems(menu);
+            menu.Items.Add(new Separator());
+        }
+
         var toggleItem = new MenuItem { Header = _vm.SubtitlesEnabled ? "Hide Subtitles" : "Show Subtitles" };
         toggleItem.Click += (_, _) =>
         {
@@ -670,7 +709,7 @@ public partial class MainWindow
         };
         menu.Items.Add(loadSub);
 
-        AppendTranscriptMenuItems(menu);
+        AppendTranscriptMenuItems(menu, skipPrimaryGenerate: promoteOfflineGen);
         menu.PlacementTarget = SubtitlesButton;
         menu.IsOpen = true;
     }
@@ -731,4 +770,6 @@ public partial class MainWindow
         dlg.ShowDialog();
     }
 }
+
+
 

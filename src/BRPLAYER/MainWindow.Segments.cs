@@ -606,10 +606,11 @@ public partial class MainWindow
         ReelHoverEpText.Text = epText;
 
         double hostWidth = Math.Max(180.0, CourseHighlightsReel.ActualWidth);
-        double approxWidth = Math.Min(290.0, 74.0 + epText.Length * 6.5);
+        double approxWidth = Math.Min(400.0, 32.0 + (timeText.Length + epText.Length) * 6.4);
         ReelHoverPopup.HorizontalOffset = Math.Clamp(anchorX - (approxWidth * 0.5), 2.0, Math.Max(2.0, hostWidth - approxWidth - 2.0));
         ReelHoverPopup.VerticalOffset = -32.0;
         if (!ReelHoverPopup.IsOpen)
             ReelHoverPopup.IsOpen = true;
     }
 }
+

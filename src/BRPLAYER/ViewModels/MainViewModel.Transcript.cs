@@ -109,6 +109,8 @@ public sealed partial class MainViewModel
         RebuildFilteredTranscriptCues();
         OnPropertyChanged(nameof(HasTranscriptCues));
         OnPropertyChanged(nameof(TranscriptTabLabel));
+        OnPropertyChanged(nameof(HasSidebarTranscriptCount));
+        OnPropertyChanged(nameof(SidebarTranscriptCountText));
         OnPropertyChanged(nameof(ShowEmptyTranscriptHint));
     }
 
@@ -155,3 +157,4 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(ShowEmptyTranscriptHint));
     }
 }
+

@@ -589,7 +589,7 @@ public partial class MainWindow
             _transcriptStore.HasExplicitCourseLanguage(_vm.SelectedPlaylist.Id) &&
             TranscriptService.IsLanguageAvailable(lang))
         {
-            StartTranscribeSingleEpisode(_vm.SelectedPlaylist, itemVm, lang, autoCopyWhenDone: true, forceRegenerate: false);
+            StartTranscribeSingleEpisode(_vm.SelectedPlaylist, itemVm, lang, autoCopyWhenDone: false, forceRegenerate: false);
             return;
         }
 
@@ -622,8 +622,8 @@ public partial class MainWindow
             foreach (var langOpt in installed)
             {
                 string code = langOpt.Code;
-                var mi = new MenuItem { Header = $"{langOpt.MenuLabel} — Transcribe & Copy Text" };
-                mi.Click += (_, _) => StartTranscribeSingleEpisode(_vm.SelectedPlaylist, itemVm, code, autoCopyWhenDone: true, forceRegenerate: forceRegenerate);
+                var mi = new MenuItem { Header = $"{langOpt.MenuLabel} — Generate Offline Subtitles & Text" };
+                mi.Click += (_, _) => StartTranscribeSingleEpisode(_vm.SelectedPlaylist, itemVm, code, autoCopyWhenDone: false, forceRegenerate: forceRegenerate);
                 menu.Items.Add(mi);
             }
         }
@@ -953,15 +953,14 @@ public partial class MainWindow
         }
     }
 
-    private void AppendTranscriptMenuItems(ContextMenu menu)
+    private void AppendPrimaryOfflineSubtitleItems(ContextMenu menu)
     {
-        menu.Items.Add(new Separator());
-
         var liveSubItem = new MenuItem
         {
             Header = _vm.IsTranscribing
-                ? "Stop Offline Transcription"
-                : $"Generate Live Subtitles + .SRT (Current Video · {_vm.TranscriptLanguage.ToUpperInvariant()})"
+                ? "■ Stop Generating Offline Subtitles"
+                : $"✦ Generate Offline Subtitles (Current Lesson · {_vm.TranscriptLanguage.ToUpperInvariant()})",
+            FontWeight = FontWeights.SemiBold
         };
         liveSubItem.Click += (_, _) =>
         {
@@ -972,7 +971,7 @@ public partial class MainWindow
 
         var courseSubItem = new MenuItem
         {
-            Header = $"Transcribe Whole Course ({_vm.TranscriptLanguage.ToUpperInvariant()})",
+            Header = $"Generate Subtitles for Whole Course ({_vm.TranscriptLanguage.ToUpperInvariant()})",
             IsEnabled = _vm.SelectedPlaylist is not null && !_vm.IsTranscribing
         };
         courseSubItem.Click += (_, _) => StartTranscribeCourse(_vm.SelectedPlaylist);
@@ -980,12 +979,20 @@ public partial class MainWindow
 
         var autoSubItem = new MenuItem
         {
-            Header = "Auto Live Subtitles While Playing (Look-Ahead)",
+            Header = "Auto-Generate Subtitles While Playing (Look-Ahead)",
             IsCheckable = true,
             IsChecked = _vm.IsAutoTranscribeEnabled
         };
         autoSubItem.Click += (_, _) => ToggleAutoTranscribe_Click(this, new RoutedEventArgs());
         menu.Items.Add(autoSubItem);
+    }
+
+    private void AppendTranscriptMenuItems(ContextMenu menu, bool skipPrimaryGenerate = false)
+    {
+        menu.Items.Add(new Separator());
+
+        if (!skipPrimaryGenerate)
+            AppendPrimaryOfflineSubtitleItems(menu);
 
         var manageLangsItem = new MenuItem { Header = $"Download / Manage Speech Languages ({AsrModelCatalog.AllUniqueLanguages.Count})..." };
         manageLangsItem.Click += (_, _) => OpenLanguageModelsDialog();
@@ -1006,5 +1013,6 @@ public partial class MainWindow
         menu.Items.Add(openPanelItem);
     }
 }
+
 
 
