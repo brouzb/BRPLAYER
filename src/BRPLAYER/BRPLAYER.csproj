@@ -10,14 +10,14 @@
     <AssemblyName>BRPLAYER</AssemblyName>
     <RootNamespace>BRPLAYER</RootNamespace>
     <ApplicationIcon>..\..\Assets\Icons\brplayer-icon.ico</ApplicationIcon>
-  <Version>1.0.1</Version><Product>BRPLAYER</Product><ApplicationManifest>app.manifest</ApplicationManifest><AssemblyVersion>1.0.1.0</AssemblyVersion><FileVersion>1.0.1.0</FileVersion></PropertyGroup>
+  <Version>1.1.0</Version><Product>BRPLAYER</Product><ApplicationManifest>app.manifest</ApplicationManifest><AssemblyVersion>1.1.0.0</AssemblyVersion><FileVersion>1.1.0.0</FileVersion></PropertyGroup>
 
   <ItemGroup>
     <Resource Include="..\..\Assets\Fonts\*.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" Condition="Exists('..\..\Assets\Fonts')" />
     <Content Include="..\..\Assets\Fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Assets\Fonts')" />
     <Content Include="..\..\Native\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native')" />
     <Content Include="..\..\Native\ffprobe.exe" Link="Native\ffprobe.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\ffprobe.exe')" />
-    <Content Include="..\..\Native\ffmpeg.exe" Link="Native\ffmpeg.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\ffmpeg.exe')" />
+        <Content Include="..\..\Native\FFmpeg\*.*" Link="Native\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\FFmpeg')" />
     <Content Include="..\..\Native\tinyasr-worker.exe" Link="Native\tinyasr-worker.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\tinyasr-worker.exe')" />
     <Content Include="..\..\Native\Models\*.tzf" Link="Native\Models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\Models')" />
     <Content Include="..\..\Native\Models\*.onnx" Link="Native\Models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\Models')" />
@@ -27,4 +27,5 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
   </ItemGroup>
 </Project>
+
 

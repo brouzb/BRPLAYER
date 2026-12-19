@@ -42,3 +42,9 @@ telgram voice to text/
 !assets/
 !assets/**
 
+# Local release build staging & standalone FFmpeg binaries
+Native/FFmpeg/
+Release-Staging/
+github/
+tools/
+
