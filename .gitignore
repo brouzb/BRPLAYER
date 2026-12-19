@@ -38,3 +38,7 @@ src/BRPLAYER/Native/*.dll
 src/BRPLAYER/Native/*.exe
 telgram voice to text/
 
+# Allow README screenshots in assets/
+!assets/
+!assets/**
+
