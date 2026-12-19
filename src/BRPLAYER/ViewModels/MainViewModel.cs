@@ -106,7 +106,11 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsAudioMode
     {
         get => _isAudioMode;
-        set => SetField(ref _isAudioMode, value);
+        set
+        {
+            if (SetField(ref _isAudioMode, value))
+                NotifyAudioSubtitleOverlayChanged();
+        }
     }
 
     public double Volume
@@ -172,6 +176,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (SetField(ref _subtitlesEnabled, value))
                 State.SubtitlesEnabled = value;
+                NotifyAudioSubtitleOverlayChanged();
         }
     }
 
@@ -534,6 +539,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 }
+
 
 
 

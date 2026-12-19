@@ -86,12 +86,12 @@ public sealed class PlaylistViewModel : ObservableObject
 
     public string CourseCopyTextToolTip =>
         _isCourseTranscribing
-            ? $"Transcribing course ({Math.Round(_courseTranscriptPercent):0}%) · Click to stop"
+            ? $"Generating course subtitles ({Math.Round(_courseTranscriptPercent):0}%) · Click to stop"
             : IsAllTranscribed
-                ? $"Copy full course text for AI ({_transcribedCount}/{Items.Count} lessons, no timestamps)"
+                ? $"Subtitles ready ({_transcribedCount}/{Items.Count}) · Click to copy full course text for AI"
                 : _transcribedCount > 0
-                    ? $"Course text ({_transcribedCount}/{Items.Count} ready) · Click to transcribe rest or copy ready"
-                    : "Transcribe whole course & copy clean text for AI (choose FA / EN)";
+                    ? $"Subtitles partially ready ({_transcribedCount}/{Items.Count}) · Click to generate rest · Right-click to copy ready"
+                    : "Generate offline live subtitles & text for this course (Right-click to choose language)";
 
     public void SetCourseTranscriptState(int transcribedCount, bool isTranscribing, double percent = 0.0)
     {
@@ -151,3 +151,4 @@ public sealed class PlaylistViewModel : ObservableObject
         OnPropertyChanged(nameof(CourseCopyTextToolTip));
     }
 }
+

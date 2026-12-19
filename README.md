@@ -23,6 +23,8 @@ Download the latest ready-to-use release from the **[Releases Page](https://gith
 
 ## Key Features
 
+- **Audio-Only Live Subtitles & Size Control (Aa):** Synchronized live subtitle overlay on audio courses (RTL/LTR aware), dedicated **Aa** subtitle size slider (60%–180% for both video and audio), clear CC vs. Copy badges on courses and lessons, and non-intrusive **Smart Auto-Subtitles**.
+
 - **Smart Highlight Export & NLE-Grade Trimming:** Defaults to Whole Course combined export and automatically recommends **Smart Per-Lesson Batch Export** with clear warnings when highlights are long or heavy. Highlights Reel clips feature physical gaps, neighbor dimming, inward trim brackets, and live +/- second callouts.
 
 - **Dedicated Stop & Full-Width Sidebar Tabs:** Stop playback anytime to unload the active course and reset episodes, highlights, notes, and transcripts to a clean idle state (preserving saved resume points), with full-width **Episodes**, **Notes**, and **Transcript** tabs.
@@ -57,6 +59,7 @@ dotnet publish src\BRPLAYER\BRPLAYER.csproj -c Release -r win-x64 --self-contain
 
 ## License
 Distributed under the [MIT License](LICENSE).
+
 
 
 

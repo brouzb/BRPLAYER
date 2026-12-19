@@ -10,6 +10,7 @@ public sealed class AppMemoryState
     public double AutoVolumeMaxGainPercent { get; set; } = 220.0;
     public double PlaybackSpeed { get; set; } = 1.0;
     public bool SubtitlesEnabled { get; set; } = true;
+    public double SubtitleScale { get; set; } = 1.0;
     public List<CoursePlaylist> Playlists { get; set; } = new();
 
     public CoursePlaylist? GetLastActivePlaylist()
@@ -23,3 +24,4 @@ public sealed class AppMemoryState
         return Playlists[0];
     }
 }
+

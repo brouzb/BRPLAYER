@@ -552,6 +552,8 @@ public partial class MainWindow
         CourseNoteHoverPopup.IsOpen = false;
         ReelHoverPopup.IsOpen = false;
         SpeedPopup.IsOpen = false;
+        SubtitleSizePopup.IsOpen = false;
+        ResetSmartAutoSubPromptForCurrentMedia();
 
         await _engine.StopAndReleaseFileAsync();
         _vm.ResetAllCourseAndMediaStateToIdle(deselectPlaylist);
@@ -599,6 +601,8 @@ public partial class MainWindow
         {
             ApplyUserSpeedChange(val, forceSnapshot: true);
             SpeedPopup.IsOpen = false;
+        SubtitleSizePopup.IsOpen = false;
+        ResetSmartAutoSubPromptForCurrentMedia();
         }
     }
 
@@ -673,6 +677,7 @@ public partial class MainWindow
         {
             _vm.SubtitlesEnabled = !_vm.SubtitlesEnabled;
             _engine.SetSubtitlesVisible(_vm.SubtitlesEnabled);
+            _vm.NotifyAudioSubtitleOverlayChanged();
             _memoryStore.SaveFullState(_vm.State, forceSnapshot: false);
         };
         menu.Items.Add(toggleItem);
@@ -770,6 +775,7 @@ public partial class MainWindow
         dlg.ShowDialog();
     }
 }
+
 
 
 

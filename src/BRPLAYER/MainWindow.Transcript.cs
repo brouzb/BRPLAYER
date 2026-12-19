@@ -191,6 +191,8 @@ public partial class MainWindow
         {
             FlushDeferredLiveSubtitleReload();
         }
+
+        EvaluateSmartAutoSubtitlesTick(positionSeconds);
     }
 
     private void RefreshAllSidebarTranscriptBadges()
@@ -271,6 +273,8 @@ public partial class MainWindow
         if (cached is not null && cached.Cues.Count > 0)
         {
             _vm.SetTranscriptCues(cached.Cues);
+            // SyncAudioSubtitleImmediate
+            _vm.UpdateActiveTranscriptCue(_engine.IsInitialized ? _engine.GetCurrentPosition() : (_vm.CurrentItem?.Model.PositionSeconds ?? 0.0));
             int doneCourse = _transcriptStore.CountTranscribedLessons(_vm.SelectedPlaylist?.Model, lang);
             int totalCourse = _vm.SelectedPlaylist?.Items.Count ?? 1;
             _vm.TranscriptStatusText = cached.IsComplete
@@ -314,6 +318,8 @@ public partial class MainWindow
         if (isActiveVideo)
         {
             _vm.SetTranscriptCues(update.Cues);
+            _vm.UpdateActiveTranscriptCue(_engine.IsInitialized ? _engine.GetCurrentPosition() : (_vm.CurrentItem?.Model.PositionSeconds ?? 0.0));
+            _vm.ShowSmartAutoSubPrompt = false;
 
             if (!string.IsNullOrWhiteSpace(update.SrtPath) && File.Exists(update.SrtPath))
             {
@@ -664,7 +670,7 @@ public partial class MainWindow
         if (_transcriptStore.HasExplicitCourseLanguage(plVm.Id) &&
             TranscriptService.IsLanguageAvailable(lang))
         {
-            StartTranscribeCourse(plVm, explicitLang: lang, autoCopyWhenDone: true, openTextTab: false);
+            StartTranscribeCourse(plVm, explicitLang: lang, autoCopyWhenDone: false, openTextTab: false);
             return;
         }
 
@@ -1013,6 +1019,7 @@ public partial class MainWindow
         menu.Items.Add(openPanelItem);
     }
 }
+
 
 
 

@@ -274,6 +274,16 @@ public sealed class MpvEngine : IDisposable
         }
     }
 
+    public void SetSubtitleScale(double scale)
+    {
+        double clamped = Math.Clamp(scale, 0.5, 2.5);
+        lock (_sync)
+        {
+            if (_handle == IntPtr.Zero || _disposed) return;
+            MpvNative.SetPropertyString(_handle, "sub-scale", clamped.ToString("0.00", CultureInfo.InvariantCulture));
+        }
+    }
+
     public void SelectSubtitleTrack(long trackId)
     {
         lock (_sync)
@@ -640,6 +650,7 @@ public sealed class MpvEngine : IDisposable
         return results;
     }
 }
+
 
 
 

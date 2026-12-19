@@ -224,7 +224,11 @@ public partial class MainWindow : Window
         _engine.SetVolume(_vm.Volume);
         _engine.SetSpeed(_vm.PlaybackSpeed);
         _engine.SetAudioBoostMode(_vm.BoostMode);
+        _isSyncingSubtitleSizeUi = true;
+        _vm.SyncSubtitleScaleFromState();
+        _isSyncingSubtitleSizeUi = false;
         _engine.SetSubtitlesVisible(_vm.SubtitlesEnabled);
+        _engine.SetSubtitleScale(_vm.SubtitleScale);
     }
 
     private void WireVideoHostEvents()
@@ -308,6 +312,7 @@ public partial class MainWindow : Window
         _isSyncingSpeedUi = true;
         _vm.SelectedPlaylist = playlist;
         _vm.CurrentItem = item;
+        ResetSmartAutoSubPromptForCurrentMedia();
         OnActiveMediaChangedForTranscript(playlist, item);
         _vm.SyncSpeedFromSelectedPlaylist();
         _vm.NotifyMediaPillStates();
@@ -405,6 +410,7 @@ public partial class MainWindow : Window
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }
+
 
 
 

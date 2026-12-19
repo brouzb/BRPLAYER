@@ -112,11 +112,20 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(HasSidebarTranscriptCount));
         OnPropertyChanged(nameof(SidebarTranscriptCountText));
         OnPropertyChanged(nameof(ShowEmptyTranscriptHint));
+        NotifyAudioSubtitleOverlayChanged();
     }
 
     public void UpdateActiveTranscriptCue(double currentSeconds)
     {
-        if (_allTranscriptCues.Count == 0) return;
+        if (_allTranscriptCues.Count == 0)
+        {
+            if (_activeTranscriptCueIndex != -1)
+            {
+                _activeTranscriptCueIndex = -1;
+                NotifyAudioSubtitleOverlayChanged();
+            }
+            return;
+        }
 
         int match = -1;
         for (int i = 0; i < _allTranscriptCues.Count; i++)
@@ -139,6 +148,8 @@ public sealed partial class MainViewModel
 
         if (_activeTranscriptCueIndex >= 0 && _activeTranscriptCueIndex < _allTranscriptCues.Count)
             _allTranscriptCues[_activeTranscriptCueIndex].IsActive = true;
+
+        NotifyAudioSubtitleOverlayChanged();
     }
 
     private void RebuildFilteredTranscriptCues()
@@ -157,4 +168,5 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(ShowEmptyTranscriptHint));
     }
 }
+
 
