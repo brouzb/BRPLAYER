@@ -7,7 +7,7 @@
 A fast, offline, Apple-inspired dark video & audio course player for **Windows 10 & Windows 11**, engineered for long educational courses (hundreds of lessons, multi-hour videos, mixed horizontal/vertical recordings, and full Persian/RTL support).
 
 <!-- SCREENSHOT_START -->
-![BRPLAYER Main Interface](assets/screenshot-main-v2.jpg)
+![BRPLAYER Main Interface](assets/screenshot-main-v3.jpg)
 <!-- SCREENSHOT_END -->
 
 ## Download (Windows 10 / 11 x64)
@@ -26,7 +26,8 @@ Download the latest ready-to-use release from the **[Releases Page](https://gith
 - **Timestamped Comments / Notes:** Add notes at any second (auto-pauses while writing, resumes on save). Hover comment bubbles on the seekbar to preview the first line; click to read/edit without interrupting playback and click **Play** inside the note only when you want to jump.
 - **Interactive Highlights & Skips:** Mark gold Highlights and red Skip ranges in any window state, resize edges live with handles, and delete safely with a 1-second Press-and-Hold + 8-second **Undo** banner. Skips stay active by default with a temporary bypass toggle.
 - **Course Highlights Reel & Lightweight Export:** Review all highlighted clips across an entire course side-by-side in a dedicated `HL Reel` seekbar with scrubbing and live trimming, and export the whole course's highlights into a single lightweight **MP4 (720p)** or **MP3** file (normalizes vertical/horizontal & mixed formats at low CPU priority and low RAM).
-- **Portable Cross-Laptop Sync:** Saves all highlights, skips, and notes in SQLite *and* automatically writes a portable `BRPLAYER_Annotations.json` (using relative paths) inside each course folder so moving a course to another PC restores everything automatically.
+- **Portable Cross-Laptop Sync:** Saves all highlights, skips, and notes in SQLite *and* automatically writes a portable `BRPLAYER_Annotations.json` (using relative paths) inside each course folder so moving a course to another PC restores everything automatically.
+- **Offline Speech-to-Text & Live Subtitles (Transcript):** Transcribe single lessons or full courses offline (Persian & English) with optional Auto-Transcribe look-ahead, instant spoken-text search, one-click clean text copy for AI (or right-click timestamped copy), and `.srt` / `.txt` export.
 
 ## Keyboard Shortcuts (English & Persian Layouts)
 | Key | Action |
@@ -43,7 +44,8 @@ Download the latest ready-to-use release from the **[Releases Page](https://gith
 Place the following Windows x64 binaries inside `src\BRPLAYER\Native\` (excluded from Git):
 - `libmpv-2.dll` (playback engine)
 - `ffprobe.exe` (fast background duration & chapter probing)
-- `ffmpeg.exe` (optional, required for **Export All** MP4/MP3 compilation)
+- `ffmpeg.exe` (optional, required for **Export All** MP4/MP3 compilation)
+- `Native\Models\en.tzf` / `fa.tzf` (optional, for offline English & Persian Speech-to-Text)
 
 ```powershell
 dotnet publish src\BRPLAYER\BRPLAYER.csproj -c Release -r win-x64 --self-contained true -o App
@@ -51,6 +53,7 @@ dotnet publish src\BRPLAYER\BRPLAYER.csproj -c Release -r win-x64 --self-contain
 
 ## License
 Distributed under the [MIT License](LICENSE).
+
 
 
 
