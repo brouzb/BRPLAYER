@@ -553,9 +553,11 @@ public partial class MainWindow
         ReelHoverPopup.IsOpen = false;
         SpeedPopup.IsOpen = false;
         SubtitleSizePopup.IsOpen = false;
+        AudioEnhancerPopup.IsOpen = false;
         ResetSmartAutoSubPromptForCurrentMedia();
 
         await _engine.StopAndReleaseFileAsync();
+        _engine.SetAudioEnhancerSettings(AudioEnhancerSettings.Default);
         _vm.ResetAllCourseAndMediaStateToIdle(deselectPlaylist);
         UpdateStageVisualMode();
 
@@ -602,6 +604,7 @@ public partial class MainWindow
             ApplyUserSpeedChange(val, forceSnapshot: true);
             SpeedPopup.IsOpen = false;
         SubtitleSizePopup.IsOpen = false;
+        AudioEnhancerPopup.IsOpen = false;
         ResetSmartAutoSubPromptForCurrentMedia();
         }
     }
@@ -775,6 +778,7 @@ public partial class MainWindow
         dlg.ShowDialog();
     }
 }
+
 
 
 

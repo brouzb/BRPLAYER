@@ -41,6 +41,10 @@ public partial class MainWindow
         syncNowItem.Click += async (_, _) => await SyncSinglePlaylistFolderAsync(plVm, showStatusWhenUnchanged: true);
         menu.Items.Add(syncNowItem);
 
+        var renameItem = new MenuItem { Header = "Rename Course..." };
+        renameItem.Click += (_, _) => RenamePlaylistCourse(plVm);
+        menu.Items.Add(renameItem);
+
         var pinItem = new MenuItem { Header = plVm.IsPinned ? "Unpin Course" : "Pin to Top" };
         pinItem.Click += (_, _) => TogglePinForPlaylist(plVm);
         menu.Items.Add(pinItem);
@@ -317,6 +321,7 @@ public partial class MainWindow
         }
     }
 }
+
 
 
 

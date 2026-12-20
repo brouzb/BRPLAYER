@@ -9,6 +9,9 @@ public sealed class CoursePlaylist
     public string? SourceFolderPath { get; set; }
     public string? LastPlayedItemId { get; set; }
     public double PlaybackSpeed { get; set; } = 1.0;
+    public bool AudioNoiseReduction { get; set; }
+    public int AudioEqPreset { get; set; }
+    public double AudioPitchSemitones { get; set; }
     public bool IsPinned { get; set; }
     public int OrderIndex { get; set; }
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
@@ -20,6 +23,16 @@ public sealed class CoursePlaylist
         if (double.IsNaN(speed) || double.IsInfinity(speed) || speed <= 0)
             return 1.0;
         return Math.Round(Math.Clamp(speed, 0.2, 3.0), 1, MidpointRounding.AwayFromZero);
+    }
+
+    public static int NormalizeAudioEqPreset(int preset) => Math.Clamp(preset, 0, 2);
+
+    public static double NormalizePitchSemitones(double semitones)
+    {
+        if (double.IsNaN(semitones) || double.IsInfinity(semitones))
+            return 0.0;
+        double clamped = Math.Clamp(semitones, -4.0, 4.0);
+        return Math.Round(clamped * 2.0, MidpointRounding.AwayFromZero) / 2.0;
     }
 
     [JsonIgnore]
@@ -73,3 +86,4 @@ public sealed class CoursePlaylist
         }
     }
 }
+

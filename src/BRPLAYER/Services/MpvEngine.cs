@@ -255,13 +255,26 @@ public sealed class MpvEngine : IDisposable
         }
     }
 
+    private AudioEnhancerSettings _audioEnhancer = AudioEnhancerSettings.Default;
+
     public (bool Success, string Graph) SetAudioBoostMode(AudioBoostMode mode)
     {
         lock (_sync)
         {
             _boostMode = mode;
             if (_handle == IntPtr.Zero || _disposed) return (false, string.Empty);
-            return AudioBoostProfile.Apply(_handle, mode);
+            var (ok, graph, _) = AudioEnhancerProfile.Apply(_handle, _boostMode, _audioEnhancer);
+            return (ok, graph);
+        }
+    }
+
+    public (bool Success, string Graph, bool UsedRnnoise) SetAudioEnhancerSettings(AudioEnhancerSettings settings)
+    {
+        lock (_sync)
+        {
+            _audioEnhancer = settings;
+            if (_handle == IntPtr.Zero || _disposed) return (false, string.Empty, false);
+            return AudioEnhancerProfile.Apply(_handle, _boostMode, _audioEnhancer);
         }
     }
 
@@ -650,6 +663,7 @@ public sealed class MpvEngine : IDisposable
         return results;
     }
 }
+
 
 
 

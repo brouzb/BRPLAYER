@@ -63,6 +63,7 @@ public sealed partial class MainViewModel
         IsTranscribing = false;
         TranscriptStatusText = "Select a course to transcribe offline";
         ShowSmartAutoSubPrompt = false;
+        ResetAudioEnhancerDisplayToIdle();
         NotifyAudioSubtitleOverlayChanged();
 
         OnPropertyChanged(string.Empty);
@@ -94,4 +95,5 @@ public sealed partial class MainViewModel
         OnPropertyChanged(string.Empty);
     }
 }
+
 

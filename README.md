@@ -7,7 +7,7 @@
 A fast, offline, Apple-inspired dark video & audio course player for **Windows 10 & Windows 11**, engineered for long educational courses (hundreds of lessons, multi-hour videos, mixed horizontal/vertical recordings, and full Persian/RTL support).
 
 <!-- SCREENSHOT_START -->
-![BRPLAYER Main Interface](assets/screenshot-main-v4.jpg)
+![BRPLAYER Main Interface](assets/screenshot-main-v5.jpg)
 <!-- SCREENSHOT_END -->
 
 ## Download (Windows 10 / 11 x64)
@@ -22,6 +22,10 @@ Download the latest ready-to-use release from the **[Releases Page](https://gith
 > **First-run Windows SmartScreen note:** Because releases are not code-signed yet, Windows may display an *"Unknown publisher"* prompt on first launch — click **More info → Run anyway**.
 
 ## Key Features
+
+- **Always-on-Top Pin & In-App Course Rename:** Pin BRPLAYER above your IDE or notes with the top-bar pin button, and right-click any course card to rename its display title inside BRPLAYER without modifying folders on disk.
+
+- **Zero-Dependency Live Audio Enhancer (RNNoise, Voice EQ & Pitch):** Built purely on `libmpv` filters — includes one-click **Noise Reduction** (RNNoise `arnndn` with automatic `afftdn` fallback), **Voice Softener / EQ** presets (*Warm / Soften* & *Clear Speech*), and speed-preserving **Voice Pitch Shift** (`-4.0` to `+4.0` semitones), saved per course and accessible via both the **EQ** popover and right-clicking the stage.
 
 - **Audio-Only Live Subtitles & Size Control (Aa):** Synchronized live subtitle overlay on audio courses (RTL/LTR aware), dedicated **Aa** subtitle size slider (60%–180% for both video and audio), clear CC vs. Copy badges on courses and lessons, and non-intrusive **Smart Auto-Subtitles**.
 
@@ -59,6 +63,7 @@ dotnet publish src\BRPLAYER\BRPLAYER.csproj -c Release -r win-x64 --self-contain
 
 ## License
 Distributed under the [MIT License](LICENSE).
+
 
 
 

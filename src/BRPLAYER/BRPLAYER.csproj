@@ -10,7 +10,7 @@
     <AssemblyName>BRPLAYER</AssemblyName>
     <RootNamespace>BRPLAYER</RootNamespace>
     <ApplicationIcon>..\..\Assets\Icons\brplayer-icon.ico</ApplicationIcon>
-  <Version>1.1.1</Version><Product>BRPLAYER</Product><ApplicationManifest>app.manifest</ApplicationManifest><AssemblyVersion>1.1.1.0</AssemblyVersion><FileVersion>1.1.1.0</FileVersion></PropertyGroup>
+  <Version>1.2.0</Version><Product>BRPLAYER</Product><ApplicationManifest>app.manifest</ApplicationManifest><AssemblyVersion>1.2.0.0</AssemblyVersion><FileVersion>1.2.0.0</FileVersion><SatelliteResourceLanguages>en</SatelliteResourceLanguages></PropertyGroup>
 
   <ItemGroup>
     <Resource Include="..\..\Assets\Fonts\*.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" Condition="Exists('..\..\Assets\Fonts')" />
@@ -21,12 +21,15 @@
     <Content Include="..\..\Native\tinyasr-worker.exe" Link="Native\tinyasr-worker.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\tinyasr-worker.exe')" />
     <Content Include="..\..\Native\Models\*.tzf" Link="Native\Models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\Models')" />
     <Content Include="..\..\Native\Models\*.onnx" Link="Native\Models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\Models')" />
+    <Content Include="..\..\Native\Models\*.rnnn" Link="Native\Models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\Native\Models')" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
   </ItemGroup>
 </Project>
+
+
 
 
 

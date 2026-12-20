@@ -223,7 +223,9 @@ public partial class MainWindow : Window
         if (!_engine.IsInitialized) return;
         _engine.SetVolume(_vm.Volume);
         _engine.SetSpeed(_vm.PlaybackSpeed);
+        ApplySelectedCourseAudioEnhancerToEngine();
         _engine.SetAudioBoostMode(_vm.BoostMode);
+        ApplySelectedCourseAudioEnhancerToEngine();
         _isSyncingSubtitleSizeUi = true;
         _vm.SyncSubtitleScaleFromState();
         _isSyncingSubtitleSizeUi = false;
@@ -246,6 +248,7 @@ public partial class MainWindow : Window
             Activate();
             ToggleFullscreen();
         });
+        VideoHost.VideoSurfaceRightClicked += () => Dispatcher.BeginInvoke(OpenStageContextMenu);
     }
 
     private void WireEngineEvents()
@@ -336,7 +339,10 @@ public partial class MainWindow : Window
         }
 
         _engine.SetSpeed(_vm.PlaybackSpeed);
+        ApplySelectedCourseAudioEnhancerToEngine();
         _engine.LoadMedia(item.FilePath, startSec, autoPlay);
+        VideoHost.EnsureMouseRoutingToHost();
+        _ = Task.Delay(350).ContinueWith(_ => Dispatcher.BeginInvoke(() => VideoHost.EnsureMouseRoutingToHost()));
         _vm.IsPlaying = autoPlay;
         _vm.StatusMessage = autoPlay ? $"Playing · {item.Title}" : $"Ready to resume · {item.Title}";
         PersistActiveProgress(forceSnapshot: true);
@@ -410,6 +416,8 @@ public partial class MainWindow : Window
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }
+
+
 
 
 
