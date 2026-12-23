@@ -23,6 +23,8 @@ Download the latest ready-to-use release from the **[Releases Page](https://gith
 
 ## Key Features
 
+- **Smart Drag & Drop, Episode Reordering & Denoised Speech-to-Text:** Drop any folder, single file, or multi-file group onto the stage to create a new course with an instant pre-selected naming dialog (press Enter to confirm); drop files or folders directly onto **Episodes** to append them to the end of the active course. Drag episodes to reorder them (persisted in SQLite & portable Memory snapshots, protected from FolderSync), and automatically use denoised audio (RNNoise / FFT) for Speech-to-Text when Noise Reduction is enabled.
+
 - **Always-on-Top Pin & In-App Course Rename:** Pin BRPLAYER above your IDE or notes with the top-bar pin button, and right-click any course card to rename its display title inside BRPLAYER without modifying folders on disk.
 
 - **Zero-Dependency Live Audio Enhancer (RNNoise, Voice EQ & Pitch):** Built purely on `libmpv` filters — includes one-click **Noise Reduction** (RNNoise `arnndn` with automatic `afftdn` fallback), **Voice Softener / EQ** presets (*Warm / Soften* & *Clear Speech*), and speed-preserving **Voice Pitch Shift** (`-4.0` to `+4.0` semitones), saved per course and accessible via both the **EQ** popover and right-clicking the stage.

@@ -18,7 +18,14 @@ public partial class MainWindow
     // --------------------------------------------------------------------------
     // Import, Drag & Drop and Playlist Selection
     // --------------------------------------------------------------------------
-    private void HandleDroppedPaths(string[] paths)
+    private void HandleExternalDrop(string[] paths, Point? dropWindowPoint)
+    {
+        HideAllExternalDropOverlays();
+        bool onEpisodes = IsPointOverEpisodesZone(dropWindowPoint);
+        HandleDroppedPaths(paths, droppedOnEpisodes: onEpisodes, appendToSelectedWithoutPrompt: false);
+    }
+
+    private void HandleDroppedPaths(string[] paths, bool droppedOnEpisodes = false, bool appendToSelectedWithoutPrompt = false)
     {
         if (paths.Length == 1 && File.Exists(paths[0]) && MediaFormats.IsSubtitleFile(paths[0]) && _vm.HasActiveMedia)
         {
@@ -29,6 +36,50 @@ public partial class MainWindow
             return;
         }
 
+        // Case 1: Dropped directly onto Episodes zone OR explicitly appending via '+ Add -> Add files to active playlist'
+        if ((droppedOnEpisodes || appendToSelectedWithoutPrompt) && _vm.SelectedPlaylist is not null)
+        {
+            var collected = _importer.CollectMediaFiles(paths);
+            if (collected.Count == 0)
+            {
+                _vm.StatusMessage = "No supported video/audio files found to add";
+                return;
+            }
+
+            // Sort standalone dropped files naturally while keeping folder scans in natural order
+            if (paths.All(File.Exists))
+                collected.Sort(NaturalSortComparer.Instance);
+
+            var targetPl = _vm.SelectedPlaylist;
+            int added = _importer.AppendFilesToPlaylist(targetPl.Model, collected);
+            if (added > 0)
+            {
+                targetPl.Model.HasCustomOrder = true;
+                targetPl.SyncItemsFromModel();
+                _folderSync.WatchAll(_vm.State.Playlists);
+                _memoryStore.SaveFullState(_vm.State, forceSnapshot: true);
+                _vm.RecalculateProgress();
+                _vm.RefreshCurrentVideoSegments();
+                _vm.NotifySidebarHeaderAndTabBadges();
+                RefreshAllSidebarTranscriptBadges();
+                _ = ProbePlaylistInBackgroundAsync(targetPl);
+                _vm.StatusMessage = $"Added {added} lesson(s) to end of \"{targetPl.Name}\"";
+
+                if (!_vm.HasActiveMedia)
+                {
+                    var firstNew = targetPl.Items.FirstOrDefault(i =>
+                        string.Equals(i.FilePath, Path.GetFullPath(collected[0]), StringComparison.OrdinalIgnoreCase));
+                    if (firstNew is not null)
+                        PlayMediaItem(targetPl, firstNew, autoPlay: true);
+                }
+            }
+            else
+            {
+                _vm.StatusMessage = $"All dropped file(s) are already in \"{targetPl.Name}\"";
+            }
+            return;
+        }
+
         var folders = paths.Where(Directory.Exists).ToList();
         var files = paths.Where(p => File.Exists(p) && MediaFormats.IsSupportedMedia(p)).ToList();
 
@@ -36,36 +87,70 @@ public partial class MainWindow
 
         foreach (string folder in folders)
         {
+            string fullFolder = Path.GetFullPath(folder);
+            var alreadyExists = _vm.Playlists.FirstOrDefault(p =>
+                !string.IsNullOrEmpty(p.SourceFolderPath) &&
+                string.Equals(p.SourceFolderPath, fullFolder, StringComparison.OrdinalIgnoreCase));
+            if (alreadyExists is not null)
+            {
+                _vm.SelectedPlaylist = alreadyExists;
+                firstAddedPlaylist ??= alreadyExists;
+                continue;
+            }
+
             var created = _importer.CreatePlaylistFromFolder(folder);
             if (created is null)
             {
                 _vm.StatusMessage = $"No supported video/audio files found in \"{Path.GetFileName(folder)}\"";
                 continue;
             }
+
+            Activate();
+            var folderNameDlg = new RenameCourseDialog(
+                currentName: created.Name,
+                dialogTitle: "Name Your New Course",
+                subtitle: $"Choose a display name for this {created.Items.Count}-lesson course inside BRPLAYER (your folder on disk stays untouched).",
+                confirmButtonText: "Create Course")
+            { Owner = this };
+
+            if (folderNameDlg.ShowDialog() != true || string.IsNullOrWhiteSpace(folderNameDlg.NewCourseName))
+                continue;
+
+            created.Name = folderNameDlg.NewCourseName;
             _sidecarStore.ImportOrMergeSidecar(created, isFreshImport: true);
             var plVm = _vm.AddOrSelectPlaylist(created);
             firstAddedPlaylist ??= plVm;
             _ = ProbePlaylistInBackgroundAsync(plVm);
         }
 
+        // Single or multiple media files dropped outside Episodes -> ONE new course + immediate Course Name dialog
         if (files.Count > 0)
         {
-            if (_vm.SelectedPlaylist is not null && folders.Count == 0)
+            string suggestedName = files.Count == 1
+                ? Path.GetFileNameWithoutExtension(files[0])
+                : (Path.GetFileName(Path.GetDirectoryName(files[0]) ?? "") is { Length: > 0 } dirName
+                    ? dirName
+                    : Path.GetFileNameWithoutExtension(files[0]));
+
+            string subtitle = files.Count == 1
+                ? "Choose a display name for this course inside BRPLAYER (your original file on disk stays untouched)."
+                : $"Choose a display name for this {files.Count}-lesson course inside BRPLAYER (your original files on disk stay untouched).";
+
+            Activate();
+            var nameDlg = new RenameCourseDialog(
+                currentName: suggestedName,
+                dialogTitle: "Name Your New Course",
+                subtitle: subtitle,
+                confirmButtonText: "Create Course")
+            { Owner = this };
+
+            if (nameDlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(nameDlg.NewCourseName))
             {
-                int added = _importer.AppendFilesToPlaylist(_vm.SelectedPlaylist.Model, files);
-                _vm.SelectedPlaylist.SyncItemsFromModel();
-                firstAddedPlaylist = _vm.SelectedPlaylist;
-                _ = ProbePlaylistInBackgroundAsync(_vm.SelectedPlaylist);
-                _vm.StatusMessage = added > 0 ? $"Added {added} item(s) to {_vm.SelectedPlaylist.Name}" : "Files already in playlist";
-            }
-            else
-            {
-                string folderName = Path.GetFileName(Path.GetDirectoryName(files[0]) ?? "") is { Length: > 0 } n ? n : "Dropped Media";
-                var created = _importer.CreatePlaylistFromFiles(folderName, files);
+                var created = _importer.CreatePlaylistFromFiles(nameDlg.NewCourseName, files);
                 if (created is not null)
                 {
                     _sidecarStore.ImportOrMergeSidecar(created, isFreshImport: true);
-            var plVm = _vm.AddOrSelectPlaylist(created);
+                    var plVm = _vm.AddOrSelectPlaylist(created);
                     firstAddedPlaylist ??= plVm;
                     _ = ProbePlaylistInBackgroundAsync(plVm);
                 }
@@ -76,6 +161,11 @@ public partial class MainWindow
         {
             _folderSync.WatchAll(_vm.State.Playlists);
             _memoryStore.SaveFullState(_vm.State, forceSnapshot: true);
+            _vm.RecalculateProgress();
+            _vm.RefreshCurrentVideoSegments();
+            _vm.NotifySidebarHeaderAndTabBadges();
+            RefreshAllSidebarTranscriptBadges();
+
             var target = files.Count > 0
                 ? firstAddedPlaylist.Items.FirstOrDefault(i => string.Equals(i.FilePath, Path.GetFullPath(files[0]), StringComparison.OrdinalIgnoreCase))
                 : firstAddedPlaylist.Items.FirstOrDefault(i => i.Id == firstAddedPlaylist.Model.ResumeItem?.Id);
@@ -120,20 +210,11 @@ public partial class MainWindow
 
         if (!createNewPlaylist && _vm.SelectedPlaylist is not null)
         {
-            HandleDroppedPaths(fileDlg.FileNames);
+            HandleDroppedPaths(fileDlg.FileNames, droppedOnEpisodes: false, appendToSelectedWithoutPrompt: true);
             return;
         }
 
-        string name = Path.GetFileName(Path.GetDirectoryName(fileDlg.FileNames[0]) ?? "") is { Length: > 0 } n ? n : "New Course";
-        var created = _importer.CreatePlaylistFromFiles(name, fileDlg.FileNames);
-        if (created is null) return;
-
-        _sidecarStore.ImportOrMergeSidecar(created, isFreshImport: true);
-            var plVm = _vm.AddOrSelectPlaylist(created);
-        _folderSync.WatchAll(_vm.State.Playlists);
-        _memoryStore.SaveFullState(_vm.State, forceSnapshot: true);
-        _ = ProbePlaylistInBackgroundAsync(plVm);
-        if (plVm.Items.Count > 0) PlayMediaItem(plVm, plVm.Items[0], autoPlay: true);
+        HandleDroppedPaths(fileDlg.FileNames, droppedOnEpisodes: false, appendToSelectedWithoutPrompt: false);
     }
 
     private void PlaylistFolderCard_Click(object sender, MouseButtonEventArgs e)
@@ -159,6 +240,11 @@ public partial class MainWindow
 
     private void EpisodeRow_Click(object sender, MouseButtonEventArgs e)
     {
+        if (_suppressNextEpisodeClick)
+        {
+            _suppressNextEpisodeClick = false;
+            return;
+        }
         if (e.OriginalSource is DependencyObject dep && IsInsideButton(dep)) return;
         if (sender is FrameworkElement { DataContext: MediaItemViewModel itemVm } && _vm.SelectedPlaylist is not null)
             PlayMediaItem(_vm.SelectedPlaylist, itemVm, autoPlay: true);
@@ -204,8 +290,26 @@ public partial class MainWindow
         bool wasPlayingThis = _vm.CurrentItem?.Id == itemVm.Id;
         int oldIndex = playlist.Items.IndexOf(itemVm);
 
+        // Close any open modeless note editor & clear orphaned undo banner targeting the deleted lesson
+        try { _activeModelessNoteEditor?.Close(); } catch { }
+        _activeModelessNoteEditor = null;
+
+        if (_pendingUndoSegments?.MediaItemId == itemVm.Id)
+        {
+            _pendingUndoSegments = null;
+            _undoBannerTimer?.Stop();
+            _vm.UndoSegmentBannerText = string.Empty;
+        }
+
+        if (_transcriptService?.IsBusy == true &&
+            (wasPlayingThis || string.Equals(_activeBatchMediaPath, itemVm.FilePath, StringComparison.OrdinalIgnoreCase)))
+        {
+            _transcriptService.CancelCurrent();
+        }
+
         if (wasPlayingThis)
         {
+            CancelMouseMarking();
             await _engine.StopAndReleaseFileAsync();
             _vm.CurrentItem = null;
             _vm.IsPlaying = false;
@@ -227,25 +331,44 @@ public partial class MainWindow
         }
 
         playlist.Model.Items.Remove(itemVm.Model);
+        if (playlist.Model.LastPlayedItemId == itemVm.Id)
+        {
+            playlist.Model.LastPlayedItemId = playlist.Model.Items.Count > 0
+                ? playlist.Model.Items[Math.Clamp(oldIndex, 0, playlist.Model.Items.Count - 1)].Id
+                : null;
+        }
+
         playlist.SyncItemsFromModel();
+
+        // Exit Highlights-Only mode cleanly if the deleted episode held the course's last highlight
+        if (_vm.SelectedPlaylist?.Id == playlist.Id &&
+            _vm.SegmentMode == Models.SegmentPlaybackMode.HighlightsOnly &&
+            Services.SegmentTimelineService.GetCourseHighlightStats(playlist.Model).TotalHighlightClips == 0)
+        {
+            _vm.SegmentMode = Models.SegmentPlaybackMode.ApplySkips;
+        }
+
+        _sidecarStore.EnqueueSaveCourseSidecar(playlist.Model);
         _memoryStore.SaveFullState(_vm.State, forceSnapshot: true);
         _vm.RecalculateProgress();
-        _vm.StatusMessage = dlg.Choice == DeleteChoice.MoveToRecycleBin
+        _vm.RefreshCurrentVideoSegments();
+        _vm.NotifySidebarHeaderAndTabBadges();
+        RefreshAllSidebarTranscriptBadges();
+
+        string deletedMsg = dlg.Choice == DeleteChoice.MoveToRecycleBin
             ? $"Moved to Recycle Bin: {itemVm.Title}"
             : $"Removed from playlist: {itemVm.Title}";
+        _vm.StatusMessage = deletedMsg;
 
         if (wasPlayingThis && playlist.Items.Count > 0)
         {
             int nextIdx = Math.Clamp(oldIndex, 0, playlist.Items.Count - 1);
             PlayMediaItem(playlist, playlist.Items[nextIdx], autoPlay: true);
+            _vm.StatusMessage = deletedMsg;
         }
         else if (wasPlayingThis && playlist.Items.Count == 0)
         {
-            await StopPlaybackAndResetToIdleAsync(deselectPlaylist: false, statusMessage: _vm.StatusMessage, saveState: false);
-        }
-        else
-        {
-            _vm.NotifySidebarHeaderAndTabBadges();
+            await StopPlaybackAndResetToIdleAsync(deselectPlaylist: false, statusMessage: deletedMsg, saveState: false);
         }
     }
 

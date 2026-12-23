@@ -58,12 +58,12 @@ public sealed class PlaylistImportService
         if (validFiles.Count == 0) return null;
 
         validFiles.Sort(NaturalSortComparer.Instance);
-        string? commonDir = Path.GetDirectoryName(validFiles[0]);
 
         var playlist = new CoursePlaylist
         {
             Name = string.IsNullOrWhiteSpace(playlistName) ? "New Playlist" : playlistName.Trim(),
-            SourceFolderPath = commonDir
+            SourceFolderPath = null,
+            HasCustomOrder = true
         };
 
         AppendFilesToPlaylist(playlist, validFiles);

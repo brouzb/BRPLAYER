@@ -292,6 +292,7 @@ public sealed partial class MemoryStore : IDisposable
             EnsureColumnExists(conn, "playlists", "audio_noise_reduction", "INTEGER NOT NULL DEFAULT 0");
             EnsureColumnExists(conn, "playlists", "audio_eq_preset", "INTEGER NOT NULL DEFAULT 0");
             EnsureColumnExists(conn, "playlists", "audio_pitch_semitones", "REAL NOT NULL DEFAULT 0.0");
+            EnsureColumnExists(conn, "playlists", "has_custom_order", "INTEGER NOT NULL DEFAULT 0");
             EnsureSegmentsTable(conn);
             EnsureNotesTable(conn);
         }
@@ -390,7 +391,7 @@ public sealed partial class MemoryStore : IDisposable
             using (var cmd = conn.CreateCommand())
             {
                 cmd.CommandText = """
-                    SELECT id, name, source_folder, last_played_item_id, order_index, created_utc, updated_utc, playback_speed, is_pinned, audio_noise_reduction, audio_eq_preset, audio_pitch_semitones
+                    SELECT id, name, source_folder, last_played_item_id, order_index, created_utc, updated_utc, playback_speed, is_pinned, audio_noise_reduction, audio_eq_preset, audio_pitch_semitones, has_custom_order
                     FROM playlists ORDER BY is_pinned DESC, order_index ASC;
                     """;
                 using var reader = cmd.ExecuteReader();
@@ -409,7 +410,8 @@ public sealed partial class MemoryStore : IDisposable
                         IsPinned = !reader.IsDBNull(8) && reader.GetInt32(8) != 0,
                         AudioNoiseReduction = !reader.IsDBNull(9) && reader.GetInt32(9) != 0,
                         AudioEqPreset = reader.IsDBNull(10) ? 0 : CoursePlaylist.NormalizeAudioEqPreset(reader.GetInt32(10)),
-                        AudioPitchSemitones = reader.IsDBNull(11) ? 0.0 : CoursePlaylist.NormalizePitchSemitones(reader.GetDouble(11))
+                        AudioPitchSemitones = reader.IsDBNull(11) ? 0.0 : CoursePlaylist.NormalizePitchSemitones(reader.GetDouble(11)),
+                        HasCustomOrder = !reader.IsDBNull(12) && reader.GetInt32(12) != 0
                     };
                     state.Playlists.Add(pl);
                     playlistMap[pl.Id] = pl;
@@ -485,8 +487,8 @@ public sealed partial class MemoryStore : IDisposable
             {
                 cmdPl.Transaction = tx;
                 cmdPl.CommandText = """
-                    INSERT INTO playlists (id, name, source_folder, last_played_item_id, playback_speed, is_pinned, audio_noise_reduction, audio_eq_preset, audio_pitch_semitones, order_index, created_utc, updated_utc)
-                    VALUES (@id, @name, @src, @lastItem, @spd, @pin, @anr, @aeq, @apitch, @ord, @created, @updated);
+                    INSERT INTO playlists (id, name, source_folder, last_played_item_id, playback_speed, is_pinned, audio_noise_reduction, audio_eq_preset, audio_pitch_semitones, has_custom_order, order_index, created_utc, updated_utc)
+                    VALUES (@id, @name, @src, @lastItem, @spd, @pin, @anr, @aeq, @apitch, @hco, @ord, @created, @updated);
                     """;
                 cmdPl.Parameters.AddWithValue("@id", pl.Id);
                 cmdPl.Parameters.AddWithValue("@name", pl.Name);
@@ -497,6 +499,7 @@ public sealed partial class MemoryStore : IDisposable
                 cmdPl.Parameters.AddWithValue("@anr", pl.AudioNoiseReduction ? 1 : 0);
                 cmdPl.Parameters.AddWithValue("@aeq", CoursePlaylist.NormalizeAudioEqPreset(pl.AudioEqPreset));
                 cmdPl.Parameters.AddWithValue("@apitch", CoursePlaylist.NormalizePitchSemitones(pl.AudioPitchSemitones));
+                cmdPl.Parameters.AddWithValue("@hco", pl.HasCustomOrder ? 1 : 0);
                 cmdPl.Parameters.AddWithValue("@ord", pl.OrderIndex);
                 cmdPl.Parameters.AddWithValue("@created", pl.CreatedUtc.ToString("O"));
                 cmdPl.Parameters.AddWithValue("@updated", pl.UpdatedUtc.ToString("O"));

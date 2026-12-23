@@ -455,7 +455,8 @@ public partial class MainWindow
             }
         }
 
-        return _transcriptService.StartBatchAsync(items, _vm.TranscriptLanguage, forceRegenerate: forceCurrent);
+        bool denoise = _vm.SelectedPlaylist?.Model.AudioNoiseReduction ?? _vm.AudioNoiseReduction;
+        return _transcriptService.StartBatchAsync(items, _vm.TranscriptLanguage, forceRegenerate: forceCurrent, useNoiseReduction: denoise);
     }
 
     private void TryScheduleLookaheadForNextEpisode()
@@ -477,7 +478,7 @@ public partial class MainWindow
         _lastAutoLookaheadMedia = next.FilePath;
         _activeBatchPlaylistId = null;
         _activeBatchMediaPath = next.FilePath;
-        _ = _transcriptService.StartBatchAsync(new[] { next }, _vm.TranscriptLanguage, forceRegenerate: false);
+        _ = _transcriptService.StartBatchAsync(new[] { next }, _vm.TranscriptLanguage, forceRegenerate: false, useNoiseReduction: _vm.SelectedPlaylist.Model.AudioNoiseReduction);
     }
 
     private void StartTranscribeCourse(PlaylistViewModel? playlist, string? explicitLang = null, bool autoCopyWhenDone = false, bool openTextTab = true)
@@ -532,7 +533,7 @@ public partial class MainWindow
         if (openTextTab)
             _vm.IsTranscriptTabSelected = true;
 
-        _ = _transcriptService.StartBatchAsync(ordered, lang, forceRegenerate: false);
+        _ = _transcriptService.StartBatchAsync(ordered, lang, forceRegenerate: false, useNoiseReduction: playlist.Model.AudioNoiseReduction);
     }
 
     private void StartTranscribeSingleEpisode(PlaylistViewModel? playlist, MediaItemViewModel itemVm, string lang, bool autoCopyWhenDone, bool forceRegenerate)
@@ -552,7 +553,8 @@ public partial class MainWindow
         _pendingAutoCopyMediaPath = autoCopyWhenDone ? itemVm.FilePath : null;
         itemVm.SetTranscriptState(itemVm.HasTranscript, isTranscribing: true, percent: 1.0);
 
-        _ = _transcriptService.StartBatchAsync(new[] { itemVm.Model }, lang, forceRegenerate: forceRegenerate);
+        bool denoise = playlist?.Model.AudioNoiseReduction ?? _vm.AudioNoiseReduction;
+        _ = _transcriptService.StartBatchAsync(new[] { itemVm.Model }, lang, forceRegenerate: forceRegenerate, useNoiseReduction: denoise);
     }
 
     // =========================================================================

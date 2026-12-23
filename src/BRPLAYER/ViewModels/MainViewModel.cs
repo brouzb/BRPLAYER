@@ -387,6 +387,8 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CourseLeftReadout));
         OnPropertyChanged(nameof(CourseRightReadout));
         OnPropertyChanged(nameof(IsMultiFileCourse));
+        OnPropertyChanged(nameof(ActiveCourseCountBadge));
+        OnPropertyChanged(nameof(ShowSidebarEmptyEpisodesHint));
         if (_currentChapters.Count > 0)
             OnPropertyChanged(nameof(CurrentChapterDisplay));
     }
@@ -404,7 +406,17 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         double totalDur = _progress.CourseDurationSeconds;
-        string sig = $"{SelectedPlaylist.Id}|{SelectedPlaylist.Items.Count}|{Math.Round(totalDur, 1)}";
+        HashCode sigHash = new();
+        sigHash.Add(SelectedPlaylist.Id, StringComparer.Ordinal);
+        sigHash.Add(SelectedPlaylist.Items.Count);
+        sigHash.Add(Math.Round(totalDur, 1));
+        foreach (var it in SelectedPlaylist.Items)
+        {
+            sigHash.Add(it.Id, StringComparer.Ordinal);
+            sigHash.Add(Math.Round(Math.Max(0.0, it.Model.DurationSeconds), 1));
+            sigHash.Add(it.DisplayIndex);
+        }
+        string sig = $"{SelectedPlaylist.Id}|{SelectedPlaylist.Items.Count}|{Math.Round(totalDur, 1)}|{sigHash.ToHashCode()}";
         if (sig == _lastCourseMarkerSig) return;
         _lastCourseMarkerSig = sig;
 
@@ -526,6 +538,44 @@ public sealed partial class MainViewModel : ObservableObject
 
         Playlists.Move(fromIdx, toIdx);
         SyncPlaylistOrderToState();
+        return true;
+    }
+
+    public bool ReorderEpisode(PlaylistViewModel playlist, MediaItemViewModel dragged, MediaItemViewModel target, bool insertAfter)
+    {
+        if (ReferenceEquals(dragged, target)) return false;
+
+        int fromIdx = playlist.Items.IndexOf(dragged);
+        int targetIdx = playlist.Items.IndexOf(target);
+        if (fromIdx < 0 || targetIdx < 0) return false;
+
+        int desiredIdx = insertAfter ? targetIdx + 1 : targetIdx;
+        if (fromIdx < desiredIdx) desiredIdx--;
+        desiredIdx = Math.Clamp(desiredIdx, 0, playlist.Items.Count - 1);
+        if (fromIdx == desiredIdx) return false;
+
+        playlist.Items.Move(fromIdx, desiredIdx);
+
+        playlist.Model.Items.Clear();
+        foreach (var vm in playlist.Items)
+            playlist.Model.Items.Add(vm.Model);
+
+        playlist.Model.HasCustomOrder = true;
+        playlist.Model.UpdatedUtc = DateTime.UtcNow;
+        playlist.Model.ReindexItems();
+
+        foreach (var vm in playlist.Items)
+            vm.RefreshMetrics();
+
+        playlist.RefreshMetrics();
+
+        if (ReferenceEquals(playlist, SelectedPlaylist))
+        {
+            _lastCourseMarkerSig = string.Empty;
+            RecalculateProgress();
+            RefreshCurrentVideoSegments();
+            NotifySidebarHeaderAndTabBadges();
+        }
         return true;
     }
 

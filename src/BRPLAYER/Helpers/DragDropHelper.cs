@@ -16,6 +16,7 @@ namespace BRPLAYER.Helpers;
 public sealed class DragDropHelper
 {
     public const string InternalPlaylistFormat = "BRPLAYER_PINNED_PLAYLIST";
+    public const string InternalEpisodeFormat = "BRPLAYER_EPISODE_ITEM";
 
     private const uint WM_DROPFILES = 0x0233;
     private const uint WM_COPYDATA = 0x004A;
@@ -23,14 +24,19 @@ public sealed class DragDropHelper
     private const uint MSGFLT_ALLOW = 1;
 
     private readonly Window _window;
-    private readonly Action<string[]> _onFilesDropped;
-    private readonly Action<bool> _onDragStateChanged;
+    private readonly Action<string[], Point?> _onFilesDropped;
+    private readonly Action<bool, Point?> _onDragStateChanged;
     private HwndSource? _hwndSource;
     private bool _attached;
 
     public bool IsElevated { get; }
 
     public DragDropHelper(Window window, Action<string[]> onFilesDropped, Action<bool> onDragStateChanged)
+        : this(window, (paths, _) => onFilesDropped(paths), (isOver, _) => onDragStateChanged(isOver))
+    {
+    }
+
+    public DragDropHelper(Window window, Action<string[], Point?> onFilesDropped, Action<bool, Point?> onDragStateChanged)
     {
         _window = window;
         _onFilesDropped = onFilesDropped;
@@ -191,30 +197,34 @@ public sealed class DragDropHelper
         return false;
     }
 
+    private static bool IsInternalDrag(IDataObject data) =>
+        data.GetDataPresent(InternalPlaylistFormat) || data.GetDataPresent(InternalEpisodeFormat);
+
     private void OnPreviewDragOver(object sender, DragEventArgs e)
     {
-        if (e.Data.GetDataPresent(InternalPlaylistFormat)) return;
+        if (IsInternalDrag(e.Data)) return;
         bool ok = CanAcceptData(e.Data);
         e.Effects = ok ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
-        _onDragStateChanged(ok);
+        _onDragStateChanged(ok, ok ? e.GetPosition(_window) : null);
     }
 
     private void OnPreviewDragLeave(object sender, DragEventArgs e)
     {
-        if (e.Data.GetDataPresent(InternalPlaylistFormat)) return;
-        _onDragStateChanged(false);
+        if (IsInternalDrag(e.Data)) return;
+        _onDragStateChanged(false, null);
     }
 
     private void OnPreviewDrop(object sender, DragEventArgs e)
     {
-        if (e.Data.GetDataPresent(InternalPlaylistFormat)) return;
-        _onDragStateChanged(false);
+        if (IsInternalDrag(e.Data)) return;
+        Point dropPt = e.GetPosition(_window);
+        _onDragStateChanged(false, null);
         string[] paths = ExtractPaths(e.Data);
         if (paths.Length > 0)
         {
             e.Handled = true;
-            _onFilesDropped(paths);
+            _onFilesDropped(paths, dropPt);
         }
     }
 
@@ -222,14 +232,32 @@ public sealed class DragDropHelper
     {
         if (msg == (int)WM_DROPFILES)
         {
+            Point? dropPt = TryGetWin32DropDipPoint(wParam);
             string[] paths = ExtractWin32DropFiles(wParam);
             DragFinish(wParam);
             if (paths.Length > 0)
-                _window.Dispatcher.BeginInvoke(() => _onFilesDropped(paths));
+                _window.Dispatcher.BeginInvoke(() => _onFilesDropped(paths, dropPt));
             handled = true;
             return IntPtr.Zero;
         }
         return IntPtr.Zero;
+    }
+
+    private Point? TryGetWin32DropDipPoint(IntPtr hDrop)
+    {
+        try
+        {
+            if (!DragQueryPoint(hDrop, out POINT pt))
+                return null;
+            var source = PresentationSource.FromVisual(_window);
+            if (source?.CompositionTarget is not null)
+                return source.CompositionTarget.TransformFromDevice.Transform(new Point(pt.X, pt.Y));
+            return new Point(pt.X, pt.Y);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static string[] ExtractWin32DropFiles(IntPtr hDrop)
@@ -259,6 +287,13 @@ public sealed class DragDropHelper
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     private static extern uint DragQueryFileW(IntPtr hDrop, uint iFile, StringBuilder? lpszFile, uint cch);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT { public int X; public int Y; }
+
+    [DllImport("shell32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DragQueryPoint(IntPtr hDrop, out POINT lppt);
 
     [DllImport("shell32.dll")]
     private static extern void DragFinish(IntPtr hDrop);

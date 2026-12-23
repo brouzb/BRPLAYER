@@ -10,7 +10,7 @@
     <AssemblyName>BRPLAYER</AssemblyName>
     <RootNamespace>BRPLAYER</RootNamespace>
     <ApplicationIcon>..\..\Assets\Icons\brplayer-icon.ico</ApplicationIcon>
-  <Version>1.2.0</Version><Product>BRPLAYER</Product><ApplicationManifest>app.manifest</ApplicationManifest><AssemblyVersion>1.2.0.0</AssemblyVersion><FileVersion>1.2.0.0</FileVersion><SatelliteResourceLanguages>en</SatelliteResourceLanguages></PropertyGroup>
+  <Version>1.3.0</Version><Product>BRPLAYER</Product><ApplicationManifest>app.manifest</ApplicationManifest><AssemblyVersion>1.3.0.0</AssemblyVersion><FileVersion>1.3.0.0</FileVersion><SatelliteResourceLanguages>en</SatelliteResourceLanguages></PropertyGroup>
 
   <ItemGroup>
     <Resource Include="..\..\Assets\Fonts\*.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" Condition="Exists('..\..\Assets\Fonts')" />

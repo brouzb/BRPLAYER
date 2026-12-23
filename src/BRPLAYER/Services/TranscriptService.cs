@@ -87,17 +87,17 @@ public sealed class TranscriptService : IDisposable
         try { cts?.Dispose(); } catch { }
     }
 
-    public Task StartBatchAsync(IReadOnlyList<MediaItem> items, string lang, bool forceRegenerate = false)
+    public Task StartBatchAsync(IReadOnlyList<MediaItem> items, string lang, bool forceRegenerate = false, bool useNoiseReduction = false)
     {
         if (_disposed || items.Count == 0) return Task.CompletedTask;
         CancelCurrent();
         var cts = new CancellationTokenSource();
         lock (_procLock) { _activeCts = cts; }
         string norm = AsrModelCatalog.NormalizeLangCode(lang);
-        return Task.Run(() => RunBatchWorkerAsync(items.ToList(), norm, forceRegenerate, cts.Token), cts.Token);
+        return Task.Run(() => RunBatchWorkerAsync(items.ToList(), norm, forceRegenerate, useNoiseReduction, cts.Token), cts.Token);
     }
 
-    private async Task RunBatchWorkerAsync(List<MediaItem> items, string lang, bool forceRegenerate, CancellationToken ct)
+    private async Task RunBatchWorkerAsync(List<MediaItem> items, string lang, bool forceRegenerate, bool useNoiseReduction, CancellationToken ct)
     {
         string? workerExe = ResolveWorkerPath();
         string? ffmpegExe = ResolveFfmpegExecutable();
@@ -164,7 +164,8 @@ public sealed class TranscriptService : IDisposable
                 var item = queue[idx];
                 int overallNum = skippedReady + idx + 1;
                 string prefix = overallTotal > 1 ? $"[{overallNum}/{overallTotal}] {item.Title}" : item.Title;
-                StatusChanged?.Invoke($"Extracting audio: {prefix}{skipTag}");
+                string extractLabel = useNoiseReduction ? "Extracting denoised audio" : "Extracting audio";
+                StatusChanged?.Invoke($"{extractLabel}: {prefix}{skipTag}");
                 ProgressChanged?.Invoke(item.FilePath, 2.0, overallNum, overallTotal);
 
                 string tmpPcm = Path.Combine(Path.GetTempPath(), $"brp_asr_{Guid.NewGuid():N}.pcm");
@@ -173,7 +174,7 @@ public sealed class TranscriptService : IDisposable
                     long fileSize = 0;
                     try { fileSize = new FileInfo(item.FilePath).Length; } catch { }
 
-                    bool ok = await ExtractAudioPcmAsync(ffmpegExe, item.FilePath, tmpPcm, ct).ConfigureAwait(false);
+                    bool ok = await ExtractAudioPcmAsync(ffmpegExe, item.FilePath, tmpPcm, useNoiseReduction, ct).ConfigureAwait(false);
                     if (!ok || !File.Exists(tmpPcm) || new FileInfo(tmpPcm).Length < 3200)
                     {
                         // Mark silent/no-audio lesson complete so it won't be re-processed on future course copies
@@ -343,7 +344,34 @@ public sealed class TranscriptService : IDisposable
         return proc;
     }
 
-    private async Task<bool> ExtractAudioPcmAsync(string ffmpegExe, string mediaPath, string outputPcmPath, CancellationToken ct)
+    private async Task<bool> ExtractAudioPcmAsync(string ffmpegExe, string mediaPath, string outputPcmPath, bool useNoiseReduction, CancellationToken ct)
+    {
+        if (useNoiseReduction)
+        {
+            string? rnnoiseModel = AudioEnhancerProfile.ResolveRnnoiseModelPath();
+            if (!string.IsNullOrWhiteSpace(rnnoiseModel))
+            {
+                string escaped = AudioEnhancerProfile.EscapeFilterPathForWindows(rnnoiseModel);
+                string rnnoiseFilter = $"aresample=48000,arnndn=m='{escaped}'";
+                if (await RunFfmpegExtractPcmAsync(ffmpegExe, mediaPath, outputPcmPath, rnnoiseFilter, ct).ConfigureAwait(false) &&
+                    File.Exists(outputPcmPath) && new FileInfo(outputPcmPath).Length >= 3200)
+                {
+                    return true;
+                }
+            }
+
+            // Graceful fallback to FFT denoiser if arnndn is unavailable or failed
+            if (await RunFfmpegExtractPcmAsync(ffmpegExe, mediaPath, outputPcmPath, "afftdn=nf=-25", ct).ConfigureAwait(false) &&
+                File.Exists(outputPcmPath) && new FileInfo(outputPcmPath).Length >= 3200)
+            {
+                return true;
+            }
+        }
+
+        return await RunFfmpegExtractPcmAsync(ffmpegExe, mediaPath, outputPcmPath, audioFilter: null, ct).ConfigureAwait(false);
+    }
+
+    private async Task<bool> RunFfmpegExtractPcmAsync(string ffmpegExe, string mediaPath, string outputPcmPath, string? audioFilter, CancellationToken ct)
     {
         var psi = new ProcessStartInfo
         {
@@ -353,7 +381,18 @@ public sealed class TranscriptService : IDisposable
             RedirectStandardError = true,
             RedirectStandardOutput = true
         };
-        foreach (string arg in new[] { "-y", "-v", "error", "-i", mediaPath, "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", outputPcmPath })
+        psi.ArgumentList.Add("-y");
+        psi.ArgumentList.Add("-v");
+        psi.ArgumentList.Add("error");
+        psi.ArgumentList.Add("-i");
+        psi.ArgumentList.Add(mediaPath);
+        psi.ArgumentList.Add("-vn");
+        if (!string.IsNullOrWhiteSpace(audioFilter))
+        {
+            psi.ArgumentList.Add("-af");
+            psi.ArgumentList.Add(audioFilter);
+        }
+        foreach (string arg in new[] { "-ac", "1", "-ar", "16000", "-f", "s16le", outputPcmPath })
             psi.ArgumentList.Add(arg);
 
         using var proc = Process.Start(psi);

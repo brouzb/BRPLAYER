@@ -6,6 +6,8 @@ namespace BRPLAYER.ViewModels;
 public sealed class MediaItemViewModel : ObservableObject
 {
     private bool _isPlaying;
+    private bool _isDropTargetBefore;
+    private bool _isDropTargetAfter;
     private bool _hasTranscript;
     private bool _isTranscribing;
     private double _transcriptPercent;
@@ -41,6 +43,18 @@ public sealed class MediaItemViewModel : ObservableObject
     {
         get => _isPlaying;
         set => SetField(ref _isPlaying, value);
+    }
+
+    public bool IsDropTargetBefore
+    {
+        get => _isDropTargetBefore;
+        set => SetField(ref _isDropTargetBefore, value);
+    }
+
+    public bool IsDropTargetAfter
+    {
+        get => _isDropTargetAfter;
+        set => SetField(ref _isDropTargetAfter, value);
     }
 
     public bool HasTranscript

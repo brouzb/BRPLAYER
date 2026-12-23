@@ -98,7 +98,17 @@ public partial class MainWindow
 
         plVm.RefreshMetrics();
         if (_vm.SelectedPlaylist?.Id == plVm.Id)
+        {
+            if (_vm.SegmentMode == Models.SegmentPlaybackMode.HighlightsOnly &&
+                Services.SegmentTimelineService.GetCourseHighlightStats(plVm.Model).TotalHighlightClips == 0)
+            {
+                _vm.SegmentMode = Models.SegmentPlaybackMode.ApplySkips;
+            }
             _vm.RecalculateProgress();
+            _vm.RefreshCurrentVideoSegments();
+            _vm.NotifySidebarHeaderAndTabBadges();
+        }
+        RefreshAllSidebarTranscriptBadges();
     }
 
     private async Task ProbePlaylistInBackgroundAsync(PlaylistViewModel plVm)

@@ -13,6 +13,7 @@ public sealed class CoursePlaylist
     public int AudioEqPreset { get; set; }
     public double AudioPitchSemitones { get; set; }
     public bool IsPinned { get; set; }
+    public bool HasCustomOrder { get; set; }
     public int OrderIndex { get; set; }
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedUtc { get; set; } = DateTime.UtcNow;

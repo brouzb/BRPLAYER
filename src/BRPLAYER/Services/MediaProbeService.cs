@@ -15,8 +15,26 @@ public sealed class MediaProbeService
 
     public MediaProbeService()
     {
-        string localProbe = Path.Combine(AppContext.BaseDirectory, "Native", "ffprobe.exe");
-        _ffprobePath = File.Exists(localProbe) ? localProbe : "ffprobe";
+        _ffprobePath = ResolveFfprobePath();
+    }
+
+    private static string ResolveFfprobePath()
+    {
+        string baseDir = AppContext.BaseDirectory;
+        var candidates = new[]
+        {
+            Path.Combine(baseDir, "Native", "ffprobe.exe"),
+            Path.Combine(baseDir, "Native", "FFmpeg", "ffprobe.exe"),
+            Path.Combine(baseDir, "FFmpeg", "ffprobe.exe"),
+            Path.Combine(baseDir, "ffprobe.exe"),
+            Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "Native", "ffprobe.exe")),
+            Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "Native", "FFmpeg", "ffprobe.exe"))
+        };
+        foreach (string c in candidates)
+        {
+            if (File.Exists(c)) return c;
+        }
+        return "ffprobe";
     }
 
     public async Task<double> ProbeDurationSecondsAsync(string filePath, CancellationToken ct = default)

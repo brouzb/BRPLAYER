@@ -49,4 +49,4 @@ github/
 tools/
 !assets/screenshot-main-v4.jpg
 !assets/screenshot-main-v5.jpg
-
+.backups/

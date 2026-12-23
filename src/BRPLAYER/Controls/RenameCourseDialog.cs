@@ -14,9 +14,19 @@ public sealed class RenameCourseDialog : Window
 
     public string NewCourseName => _nameBox.Text.Trim();
 
-    public RenameCourseDialog(string currentName)
+    public RenameCourseDialog(
+        string currentName,
+        string? dialogTitle = null,
+        string? subtitle = null,
+        string? confirmButtonText = null)
     {
-        Title = "Rename Course";
+        string resolvedTitle = string.IsNullOrWhiteSpace(dialogTitle) ? "Rename Course" : dialogTitle.Trim();
+        string resolvedSubtitle = string.IsNullOrWhiteSpace(subtitle)
+            ? "Changes the display name inside BRPLAYER only (your folder on disk stays untouched)."
+            : subtitle.Trim();
+        string resolvedConfirm = string.IsNullOrWhiteSpace(confirmButtonText) ? "Save Name" : confirmButtonText.Trim();
+
+        Title = resolvedTitle;
         Width = 420;
         SizeToContent = SizeToContent.Height;
         WindowStyle = WindowStyle.None;
@@ -45,13 +55,13 @@ public sealed class RenameCourseDialog : Window
         var titleStack = new StackPanel();
         titleStack.Children.Add(new TextBlock
         {
-            Text = "Rename Course",
+            Text = resolvedTitle,
             FontSize = 15,
             FontWeight = FontWeights.SemiBold
         });
         titleStack.Children.Add(new TextBlock
         {
-            Text = "Changes the display name inside BRPLAYER only (your folder on disk stays untouched).",
+            Text = resolvedSubtitle,
             FontSize = 11,
             Foreground = (Brush)Application.Current.FindResource("TextSecondaryBrush"),
             TextWrapping = TextWrapping.Wrap,
@@ -104,7 +114,7 @@ public sealed class RenameCourseDialog : Window
 
         var saveBtn = new Button
         {
-            Content = "Save Name",
+            Content = resolvedConfirm,
             Style = (Style)Application.Current.FindResource("PrimaryButtonStyle"),
             Padding = new Thickness(16, 6, 16, 6),
             IsDefault = true
@@ -118,9 +128,11 @@ public sealed class RenameCourseDialog : Window
         rootBorder.Child = stack;
         Content = rootBorder;
 
-        Loaded += (_, _) =>
+        ContentRendered += (_, _) =>
         {
+            Activate();
             _nameBox.Focus();
+            Keyboard.Focus(_nameBox);
             _nameBox.SelectAll();
         };
     }

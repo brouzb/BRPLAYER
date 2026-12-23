@@ -131,10 +131,24 @@ public sealed class PlaylistViewModel : ObservableObject
 
     public void SyncItemsFromModel()
     {
-        Items.Clear();
+        var existingById = new Dictionary<string, MediaItemViewModel>(Items.Count, StringComparer.Ordinal);
+        foreach (var existing in Items)
+            existingById[existing.Id] = existing;
+
         Model.ReindexItems();
+        Items.Clear();
         foreach (var item in Model.Items)
-            Items.Add(new MediaItemViewModel(item));
+        {
+            if (existingById.TryGetValue(item.Id, out var reused) && ReferenceEquals(reused.Model, item))
+            {
+                reused.RefreshMetrics();
+                Items.Add(reused);
+            }
+            else
+            {
+                Items.Add(new MediaItemViewModel(item));
+            }
+        }
         RefreshMetrics();
     }
 

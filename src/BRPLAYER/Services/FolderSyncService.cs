@@ -124,37 +124,67 @@ public sealed class FolderSyncService : IDisposable
         var merged = new List<MediaItem>(diskFiles.Count + externalKeepers.Count);
         var addedItems = new List<MediaItem>();
 
-        foreach (string diskFile in diskFiles)
+        MediaItem CreateDiscoveredItem(string diskFile)
         {
-            if (existingByPath.TryGetValue(diskFile, out var existing))
+            var created = new MediaItem
             {
-                merged.Add(existing);
+                PlaylistId = playlist.Id,
+                FilePath = diskFile,
+                Title = Path.GetFileNameWithoutExtension(diskFile)
+            };
+
+            if (_recentRemovedCache.TryGetValue(diskFile, out var cached))
+            {
+                created.PositionSeconds = cached.PositionSeconds;
+                created.DurationSeconds = cached.DurationSeconds;
+                created.IsCompleted = cached.IsCompleted;
+                created.LastPlayedUtc = cached.LastPlayedUtc;
+                created.Segments = cached.Segments.Select(s => s.Clone()).ToList();
+                created.Notes = cached.Notes.Select(n => n.Clone()).ToList();
             }
-            else
+            return created;
+        }
+
+        if (playlist.HasCustomOrder)
+        {
+            var keptSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var item in playlist.Items)
             {
-                var created = new MediaItem
+                if (string.IsNullOrWhiteSpace(item.FilePath)) continue;
+                string full = NormalizePath(item.FilePath);
+                if (diskSet.Contains(full) || (!IsUnderFolder(full, rootFolder) && File.Exists(full)))
                 {
-                    PlaylistId = playlist.Id,
-                    FilePath = diskFile,
-                    Title = Path.GetFileNameWithoutExtension(diskFile)
-                };
-
-                if (_recentRemovedCache.TryGetValue(diskFile, out var cached))
-                {
-                    created.PositionSeconds = cached.PositionSeconds;
-                    created.DurationSeconds = cached.DurationSeconds;
-                    created.IsCompleted = cached.IsCompleted;
-                    created.LastPlayedUtc = cached.LastPlayedUtc;
-                    created.Segments = cached.Segments.Select(s => s.Clone()).ToList();
-                    created.Notes = cached.Notes.Select(n => n.Clone()).ToList();
+                    if (keptSet.Add(full))
+                        merged.Add(item);
                 }
+            }
 
+            foreach (string diskFile in diskFiles)
+            {
+                if (!keptSet.Add(diskFile)) continue;
+                var created = CreateDiscoveredItem(diskFile);
                 merged.Add(created);
                 addedItems.Add(created);
             }
         }
+        else
+        {
+            foreach (string diskFile in diskFiles)
+            {
+                if (existingByPath.TryGetValue(diskFile, out var existing))
+                {
+                    merged.Add(existing);
+                }
+                else
+                {
+                    var created = CreateDiscoveredItem(diskFile);
+                    merged.Add(created);
+                    addedItems.Add(created);
+                }
+            }
 
-        merged.AddRange(externalKeepers);
+            merged.AddRange(externalKeepers);
+        }
 
         bool orderChanged = merged.Count != playlist.Items.Count;
         if (!orderChanged)

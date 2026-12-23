@@ -99,8 +99,8 @@ public partial class MainWindow : Window
 
         _dragDropHelper = new DragDropHelper(
             this,
-            onFilesDropped: HandleDroppedPaths,
-            onDragStateChanged: isOver => DropTargetOverlay.Visibility = isOver ? Visibility.Visible : Visibility.Collapsed);
+            onFilesDropped: HandleExternalDrop,
+            onDragStateChanged: UpdateExternalDropOverlay);
         _dragDropHelper.Attach();
 
         InitializeKeyboardAndSegmentControllers();
